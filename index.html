@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>反曲弓姿勢監看</title>
+<meta name="claude:search" content="反曲弓射箭的姿勢監看工具，做成手機 App 的樣子。用手機鏡頭或錄影抓骨架，把滿弓時的前肩、前手、拉弓手肘、拉距、頭部與身體角度跟自己的基準箭比對，偏太多就語音提醒。每回合可在靶面上點落點，頁面依落點和姿勢偏差給中文建議。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2ee,#0e0f11);--sur:light-dark(#ffffff,#18191c);--sur2:light-dark(#ececE7,#222328);--ink:light-dark(#141414,#f3f3f1);--mute:light-dark(#6b6b68,#9b9ca1);--line:light-dark(#e3e3de,#2b2c31);--red:#e2231a;--gold:#ffd200;--blue:#0096d6;--ok:light-dark(#178a4a,#3fcf7f);--okbg:light-dark(#e4f4ea,#13281c);--badbg:light-dark(#fde7e5,#351513);--sh:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+.num{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+svg{display:block}
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:18px;font-weight:900;letter-spacing:.02em}
+.top .sub{margin-inline-start:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--ok)}
+main{max-width:1100px;margin:0 auto;padding:14px 16px 110px}
+section[hidden]{display:none}
+.sec-h{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.sec-h h2{font-size:20px;font-weight:900}
+.sec-h .note{font-size:13px}
+/* bottom tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--sur);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{border:0;background:none;color:var(--mute);font:inherit;font-size:12px;font-weight:500;display:grid;justify-items:center;gap:3px;padding:8px 0 10px;min-height:58px;cursor:pointer}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-selected=true]{color:var(--red)}
+.tabs button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--sur);border-radius:18px;padding:16px;box-shadow:var(--sh)}
+/* stage */
+.stage{position:relative;background:#0b0b0c;border-radius:20px;overflow:hidden;aspect-ratio:4/3;box-shadow:var(--sh)}
+@media(max-width:600px){.stage{margin-inline:-16px;border-radius:0}}
+.stage canvas{width:100%;height:100%;object-fit:contain;display:block}
+.empty{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;color:#eee;background:radial-gradient(120% 90% at 30% 20%,#23262b,#0b0b0c)}
+.empty svg{width:100%;height:100%;padding:18px 18px 0}
+.empty p{padding:0 18px 16px;font-size:14px;color:#bdbdbd;text-align:center}
+.hud{position:absolute;inset:12px;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+.hud-top{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.pill{background:rgba(15,15,17,.72);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 12px 6px 10px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
+.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#8d8d8d}
+.pill.draw::before{background:var(--gold)}
+.pill.full{background:var(--red)}
+.pill.full::before{background:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.timer{font-size:clamp(34px,8vw,56px);font-weight:700;color:#fff;line-height:1;text-shadow:0 2px 12px rgba(0,0,0,.6);visibility:hidden}
+.timer.on{visibility:visible}
+.timer small{font-size:.4em;margin-inline-start:2px}
+.alert{align-self:center;background:var(--red);color:#fff;border-radius:14px;padding:10px 18px;font-weight:900;font-size:clamp(20px,4.5vw,28px);box-shadow:0 6px 24px rgba(226,35,26,.45);display:none}
+/* controls */
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;border:0;font:inherit;font-weight:700;font-size:16px;cursor:pointer;position:relative;background:var(--sur);color:var(--ink);box-shadow:var(--sh)}
+.big svg{width:20px;height:20px;flex:none}
+.big.pri{background:var(--ink);color:var(--bg)}
+.big.red{background:var(--red);color:#fff}
+.big.stop{grid-column:1/-1;background:var(--sur2);box-shadow:none}
+#bStop:disabled{display:none}
+.running #bCam,.running #bVidL{display:none}
+section>.sec-h:first-child,.tgtwrap .sec-h{margin-top:4px}
+.big:disabled{opacity:.4;cursor:default}
+.big:focus-visible,.big:focus-within,button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.prefs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.seg{display:inline-flex;background:var(--sur2);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:var(--mute);padding:6px 12px;min-height:38px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sur);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.switch{display:inline-flex;align-items:center;gap:8px;background:var(--sur2);border-radius:12px;padding:3px 12px 3px 6px;font-size:14px;min-height:44px;cursor:pointer}
+.switch input{appearance:none;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked{background:var(--ok)}
+.switch input:checked::after{transform:translateX(16px)}
+.msgs{display:grid;gap:6px;margin-top:12px}
+.msg{font-size:14px;padding:10px 14px;border-radius:12px;background:var(--sur);box-shadow:var(--sh)}
+.msg.err{background:var(--badbg)}
+/* side panel */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--sur);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:12px;color:var(--mute)}
+.panel-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.panel-h h2{font-size:17px;font-weight:900}
+.note{color:var(--mute);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{background:var(--sur2);border-radius:14px;padding:10px 12px 12px;display:grid;gap:4px}
+.tile .t{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:6px}
+.tile .v{font-size:22px;font-weight:700;line-height:1.1}
+.tile.bad{background:var(--badbg)}
+.tile.bad .v{color:var(--red)}
+.tile.good .v{color:var(--ok)}
+.track{position:relative;height:6px;background:color-mix(in srgb,var(--mute) 22%,transparent);border-radius:3px;margin-top:4px}
+.track s{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 30%,transparent);border-radius:3px}
+.track i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;background:var(--ok);border:2px solid var(--sur);transition:left .15s}
+.tile.bad .track i{background:var(--red)}
+.tile.idle .track i{display:none}
+.cta{display:grid;gap:8px;margin-top:14px}
+/* shots */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.chipbtn{border:0;background:var(--sur);box-shadow:var(--sh);font:inherit;font-size:14px;font-weight:500;color:var(--ink);padding:8px 14px;min-height:44px;border-radius:12px;cursor:pointer}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:12px}
+.shot{background:var(--sur);border-radius:18px;overflow:hidden;box-shadow:var(--sh);display:grid}
+.shot .media{position:relative;background:#0b0b0c}
+.shot canvas{width:100%;display:block}
+.shot .media .play{position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.9);display:grid;place-items:center;cursor:pointer}
+.shot .media .play svg{width:22px;height:22px;margin-left:3px}
+.shot .body{padding:12px 14px 14px;display:grid;gap:8px}
+.shot .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.shot .hd b{font-size:16px}
+.badge{min-width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;border:2px solid rgba(0,0,0,.15)}
+.badge.none{background:var(--sur2);color:var(--mute);font-size:11px;border:0;width:auto;padding:0 10px;border-radius:999px;height:28px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12.5px;font-weight:500;border-radius:8px;padding:3px 8px;background:var(--badbg);color:var(--red)}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.tag.base{background:var(--gold);color:#111}
+.shot .ops{display:flex;gap:6px}
+.shot .ops button{flex:1;border:0;background:var(--sur2);color:var(--ink);font:inherit;font-size:13.5px;min-height:40px;border-radius:10px;cursor:pointer}
+.empty-list{background:var(--sur);border-radius:18px;padding:28px 18px;text-align:center;color:var(--mute);box-shadow:var(--sh)}
+/* target */
+.tgtwrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.tgtwrap{grid-template-columns:minmax(0,1fr)}}
+.facecard{background:var(--sur);border-radius:20px;padding:14px;box-shadow:var(--sh)}
+#face{width:100%;max-width:480px;margin:6px auto 0;touch-action:manipulation;cursor:crosshair}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;border:0;background:var(--sur2);color:var(--ink);font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.chip.done{color:var(--mute)}
+.endsum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 4px 0}
+.endsum b{font-size:30px}
+.adv{display:grid;gap:10px}
+.advc{background:var(--sur);border-radius:18px;padding:14px 16px;box-shadow:var(--sh);display:grid;gap:6px}
+.advc .k{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px}
+.advc .k i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:14px;flex:none;background:var(--sur2)}
+.advc .k i.r{background:var(--badbg);color:var(--red)}
+.advc .k i.g{background:var(--okbg);color:var(--ok)}
+.advc .k i.y{background:var(--gold);color:#111}
+.advc p{font-size:15px}
+.advc .m{font-size:13px;color:var(--mute)}
+/* help */
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:s}
+.steps li{background:var(--sur);border-radius:16px;padding:14px 16px 14px 56px;position:relative;box-shadow:var(--sh)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 15px "Space Grotesk",sans-serif}
+.setup{background:#16181c;border-radius:20px;overflow:hidden;box-shadow:var(--sh)}
+.setup svg{width:100%;height:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:start;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+.scroll{overflow-x:auto}
+.caveats{display:grid;gap:8px;padding:0;list-style:none;margin:0}
+.caveats li{background:var(--sur);border-radius:14px;padding:12px 14px;font-size:15px;box-shadow:var(--sh)}
+dialog{border:0;border-radius:20px;padding:20px;max-width:360px;width:calc(100% - 40px);background:var(--sur);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="in">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
+<h1>弓姿</h1>
+<span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
+</div></header>
+
+<main>
+<section id="live">
+<div class="grid">
+<div>
+<div class="stage" id="stage">
+<canvas id="cv" width="640" height="480"></canvas>
+<div class="empty" id="ph">
+<svg viewBox="0 0 400 220" aria-label="架設示意：手機在射手胸口那側，距離 2 到 4 公尺">
+ <line x1="20" y1="190" x2="380" y2="190" stroke="#3a3d43" stroke-width="2"/>
+ <g transform="translate(330 100)"><circle r="30" fill="#fff"/><circle r="24" fill="#222"/><circle r="18" fill="#0096d6"/><circle r="12" fill="#e2231a"/><circle r="6" fill="#ffd200"/><line x1="0" y1="30" x2="-12" y2="90" stroke="#777" stroke-width="3"/><line x1="0" y1="30" x2="12" y2="90" stroke="#777" stroke-width="3"/></g>
+ <g stroke="#f3f3f1" stroke-width="5" stroke-linecap="round" fill="none">
+  <circle cx="120" cy="62" r="13" fill="#f3f3f1" stroke="none"/>
+  <line x1="120" y1="80" x2="120" y2="135"/><line x1="120" y1="135" x2="104" y2="188"/><line x1="120" y1="135" x2="136" y2="188"/>
+  <line x1="120" y1="88" x2="186" y2="86"/><line x1="120" y1="88" x2="104" y2="80"/><line x1="104" y1="80" x2="128" y2="70"/>
+ </g>
+ <path d="M188 30 Q206 86 188 142" stroke="#ffd200" stroke-width="4" fill="none"/>
+ <line x1="188" y1="30" x2="130" y2="70" stroke="#ffd200" stroke-width="1.5"/><line x1="188" y1="142" x2="130" y2="70" stroke="#ffd200" stroke-width="1.5"/>
+ <line x1="130" y1="70" x2="210" y2="70" stroke="#e2231a" stroke-width="2.5"/>
+ <line x1="212" y1="70" x2="296" y2="96" stroke="#e2231a" stroke-width="1.5" stroke-dasharray="4 5"/>
+ <g transform="translate(60 150)"><rect x="-9" y="-30" width="18" height="30" rx="3" fill="#0096d6"/><circle cx="0" cy="-15" r="4" fill="#0b0b0c"/><line x1="0" y1="0" x2="-14" y2="40" stroke="#777" stroke-width="3"/><line x1="0" y1="0" x2="14" y2="40" stroke="#777" stroke-width="3"/><line x1="0" y1="0" x2="0" y2="40" stroke="#777" stroke-width="3"/></g>
+ <line x1="72" y1="205" x2="112" y2="205" stroke="#9b9ca1" stroke-width="1.5" marker-start="url(#a)" marker-end="url(#a)"/>
+ <text x="92" y="218" fill="#bdbdbd" font-size="11" text-anchor="middle" font-family="Space Grotesk,sans-serif">2–4 m</text>
+ <text x="60" y="108" fill="#bdbdbd" font-size="11" text-anchor="middle">手機・肩高</text>
+ <defs><marker id="a" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" fill="#9b9ca1"/></marker></defs>
+</svg>
+<p>手機在胸口那一側，跟射線垂直，橫拿。第一次會下載約 15 MB 的姿勢模型。</p>
+</div>
+<div class="hud">
+<div class="hud-top"><span class="pill" id="pill">未開始</span><span class="timer num" id="timer">0.0<small>s</small></span></div>
+<div class="alert" id="alert"></div>
+</div>
+</div>
+<div class="actions">
+<button class="big pri" id="bCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>即時鏡頭</button>
+<label class="big" id="bVidL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>錄影分析<input type="file" id="fVid" accept="video/*"></label>
+<button class="big stop" id="bStop" disabled>停止</button>
+</div>
+<div class="prefs">
+<label class="switch"><input type="checkbox" id="cVoice" checked>語音提醒</label>
+<div class="seg" id="segSens" role="group" aria-label="提醒靈敏度"><button data-v="0.7" aria-pressed="false">嚴格</button><button data-v="1" aria-pressed="true">一般</button><button data-v="1.5" aria-pressed="false">寬鬆</button></div>
+<div class="seg" id="segRate" role="group" aria-label="影片分析速度"><button data-v="0.5" aria-pressed="false">慢速分析</button><button data-v="1" aria-pressed="true">正常速度</button></div>
+</div>
+<div class="msgs" id="msgs"></div>
+</div>
+<div>
+<div class="stats">
+<div class="stat"><b class="num" id="endCount">0</b><span>本回合</span></div>
+<div class="stat"><b class="num" id="allCount">0</b><span>全部箭數</span></div>
+<div class="stat"><b class="num" id="baseCount">0</b><span>基準箭</span></div>
+</div>
+<div class="card">
+<div class="panel-h"><h2>姿勢 vs 基準</h2><span class="note" id="baseInfo"></span></div>
+<div class="tiles" id="bars"></div>
+<div class="cta">
+<button class="big red" id="bBase" disabled>把上一箭設為基準</button>
+<button class="big" id="bEnd" disabled>結束這回合・點落點</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="list" hidden>
+<div class="sec-h"><h2>每箭紀錄</h2><span class="note">回放只留在這次打開的頁面</span></div>
+<div class="toolbar"><button class="chipbtn" id="bCopy">複製 CSV</button><button class="chipbtn" id="bClear">清除全部</button></div>
+<div id="shotList" class="shots"></div>
+</section>
+
+<section id="tgt" hidden>
+<div class="tgtwrap">
+<div>
+<div class="sec-h"><h2 id="endTitle">第 1 回合</h2><span class="note">選箭號，再點靶面</span></div>
+<div class="facecard">
+<div class="chips" id="chips"></div>
+<svg id="face" viewBox="-110 -110 220 220" role="img" aria-label="靶面"></svg>
+<div class="endsum"><span class="note">點已有的落點可刪掉</span><span><b class="num" id="endScore">0</b> <span class="note">分</span></span></div>
+</div>
+<div class="actions"><button class="big pri" id="bNewEnd">下一回合</button><button class="big" id="bExtra">加一支未錄到的箭</button></div>
+</div>
+<div>
+<div class="sec-h"><h2>建議</h2></div>
+<div class="adv" id="adv"></div>
+</div>
+</div>
+</section>
+
+<section id="help" hidden>
+<div class="sec-h"><h2>怎麼架設</h2></div>
+<ol class="steps">
+<li>手機放腳架，在你<b>胸口那一側</b>，鏡頭和射線垂直。</li>
+<li>距離 2 到 4 公尺，鏡頭約肩高，橫拿。要拍到頭、兩隻手（含弓把）和髖部。</li>
+<li>背景越單純越好，不要有別人入鏡。每次盡量放同一個位置。</li>
+<li>先射一支滿意的箭，按「把上一箭設為基準」。之後每次滿弓都跟它比。</li>
+<li>一回合射完按「結束這回合」，在靶上點每支箭的位置，就會出建議。</li>
+</ol>
+<div class="sec-h"><h2>量什麼</h2></div>
+<div class="card"><div class="scroll"><table class="stack">
+<thead><tr><th>項目</th><th>怎麼算</th><th>門檻</th></tr></thead>
+<tbody id="mTable"></tbody>
+</table></div></div>
+<div class="sec-h"><h2>哪些是猜的或簡化的</h2></div>
+<ul class="caveats">
+<li>只用一支手機的 2D 畫面估角度。身體轉向或手機位置一變，數字就會飄，所以是跟<b>自己的基準</b>比，不是跟標準姿勢比。</li>
+<li>門檻（例如前肩 4 度）是先抓的值，用一兩週後依你的數字再調。</li>
+<li>撒放（拔弦、前手掉）、握弓扭力、靠位細節，這個角度抓不準，沒有量。</li>
+<li>落點目前用手點，自動辨識靶面還沒做。</li>
+<li>建議是依一般射箭教學常見的因果寫成規則，加上你這幾箭的統計。箭數少時只是線索，不是教練診斷。</li>
+<li>在 Claude 頁面裡瀏覽器不讓網頁開鏡頭，這裡只能用錄影分析。要即時語音，需要把同一個網頁放在一般 https 網址。</li>
+</ul>
+</section>
+</main>
+
+<nav class="tabs" role="tablist"><div class="in">
+<button role="tab" data-t="live" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>練習</button>
+<button role="tab" data-t="list" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>紀錄</button>
+<button role="tab" data-t="tgt" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>落點建議</button>
+<button role="tab" data-t="help" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>說明</button>
+</div></nav>
+
+<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="big stop" id="dlgNo" style="grid-column:auto">取消</button><button class="big red" id="dlgOk">確定</button></div></dialog>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- metrics ----------
+const M=[
+ {k:'sh',n:'前肩高度',u:'°',thr:4,hi:'前肩聳起',lo:'前肩壓太低',how:'兩肩連線的傾斜角，前肩高為正'},
+ {k:'arm',n:'前手高度',u:'°',thr:3,hi:'前手抬高',lo:'前手下掉',how:'前肩到前手腕連線的仰角'},
+ {k:'elb',n:'前手肘',u:'°',thr:8,hi:null,lo:'前手肘彎了',how:'前手 肩-肘-腕 夾角，180 是全直'},
+ {k:'del',n:'拉弓手肘',u:'°',thr:6,hi:'後手肘太高',lo:'後手肘掉了',how:'後手前臂和箭線（兩手腕連線）的夾角，肘高為正'},
+ {k:'len',n:'拉距',u:'%',thr:4,hi:'拉距過長',lo:'拉距不足',rel:1,how:'兩手腕距離 ÷ 軀幹長，和基準差幾 %'},
+ {k:'hx',n:'頭部前後',u:'%',thr:6,hi:'頭往前探',lo:'頭往後縮',how:'鼻子相對兩肩中點，往靶方向為正，單位是軀幹長 %'},
+ {k:'hy',n:'頭部高低',u:'%',thr:6,hi:'頭抬起來了',lo:'頭壓低了',how:'鼻子比兩肩中點高多少，單位是軀幹長 %'},
+ {k:'lean',n:'身體傾斜',u:'°',thr:4,hi:'身體往靶傾',lo:'身體後仰',how:'髖中點到肩中點連線和垂直的夾角，往靶為正'},
+];
+$('#mTable').innerHTML=M.map(m=>`<tr><td>${m.n}</td><td>${m.how}</td><td class="num">±${m.thr}${m.u}</td></tr>`).join('');
+
+const ang=(dx,dy)=>Math.atan2(dy,dx)*180/Math.PI;
+function compute(lm,W,H){
+ const P=i=>({x:lm[i].x*W,y:lm[i].y*H,v:lm[i].visibility??1});
+ const nose=P(0),lS=P(11),rS=P(12),lE=P(13),rE=P(14),lW=P(15),rW=P(16),lH=P(23),rH=P(24);
+ const mS={x:(lS.x+rS.x)/2,y:(lS.y+rS.y)/2},mH={x:(lH.x+rH.x)/2,y:(lH.y+rH.y)/2};
+ const hipOk=lH.v>.4&&rH.v>.4;
+ const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ // bow arm = wrist farther from nose
+ const leftBow=d(lW,nose)>d(rW,nose);
+ const bS=leftBow?lS:rS,bE=leftBow?lE:rE,bW=leftBow?lW:rW,dS=leftBow?rS:lS,dE=leftBow?rE:lE,dW=leftBow?rW:lW;
+ const dir=Math.sign(bW.x-mS.x)||1;
+ const torso=hipOk?d(mS,mH):d(lS,rS)*1.6;
+ if(torso<10)return null;
+ const elbA=(()=>{const a={x:bS.x-bE.x,y:bS.y-bE.y},b={x:bW.x-bE.x,y:bW.y-bE.y};const c=(a.x*b.x+a.y*b.y)/(Math.hypot(a.x,a.y)*Math.hypot(b.x,b.y)||1);return Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI})();
+ const arrow=ang(-dir*(dW.x-bW.x),-(dW.y-bW.y));
+ const fore=ang(-dir*(dE.x-dW.x),-(dE.y-dW.y));
+ let del=fore-arrow;if(del>180)del-=360;if(del<-180)del+=360;
+ const m={
+  sh:ang(dir*(bS.x-dS.x),-(bS.y-dS.y)),
+  arm:ang(dir*(bW.x-bS.x),-(bW.y-bS.y)),
+  elb:elbA,del,
+  len:d(bW,dW)/torso*100,
+  hx:dir*(nose.x-mS.x)/torso*100,
+  hy:-(nose.y-mS.y)/torso*100,
+  lean:hipOk?ang(-(mS.y-mH.y),dir*(mS.x-mH.x)):NaN,
+ };
+ const vis=Math.min(bW.v,dW.v,bS.v,dS.v,bE.v,dE.v);
+ const full=vis>.4&&elbA>145&&Math.abs(m.arm)<35&&d(dW,nose)<.5*torso&&m.len>70;
+ const drawing=vis>.4&&elbA>120&&d(dW,nose)<.8*torso;
+ return {m,full,drawing,dW,torso};
+}
+const median=a=>{const s=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!s.length)return NaN;const h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const sd=a=>{a=a.filter(Number.isFinite);if(a.length<2)return 0;const mu=a.reduce((s,x)=>s+x,0)/a.length;return Math.sqrt(a.reduce((s,x)=>s+(x-mu)**2,0)/(a.length-1))};
+function dev(mk,v,b){const m=M.find(x=>x.k===mk);if(!Number.isFinite(v)||!Number.isFinite(b))return NaN;return m.rel?(v/b-1)*100:v-b}
+
+// ---------- state ----------
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let shots=LS.get('rcv.shots',[]);
+let endNo=LS.get('rcv.end',1);
+let extras=LS.get('rcv.extras',[]); // impacts without pose {end,x,y}
+const frames=new Map(); // shot id -> replay frames (memory only)
+let baseline=null;
+function calcBaseline(){
+ const b=shots.filter(s=>s.base);
+ if(!b.length){baseline=null;counts();return}
+ baseline={};for(const m of M)baseline[m.k]=median(b.map(s=>s.m[m.k]));
+ baseline.n=b.length;counts();
+}
+function save(){LS.set('rcv.shots',shots);LS.set('rcv.end',endNo);LS.set('rcv.extras',extras)}
+calcBaseline();
+
+// ---------- UI helpers ----------
+function msg(t,err){const d=document.createElement('div');d.className='msg'+(err?' err':'');d.textContent=t;$('#msgs').prepend(d);while($('#msgs').children.length>1)$('#msgs').lastChild.remove()}
+function ask(t){return new Promise(r=>{const d=$('#dlg');$('#dlgT').textContent=t;d.showModal();const done=v=>{d.close();$('#dlgOk').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)})}
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>showTab(b.dataset.t);
+function showTab(t){scrollTo(0,0);for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;if(t==='list')renderList();if(t==='tgt')renderTarget()}
+const segVal=id=>+(document.querySelector(id+' [aria-pressed=true]')||{}).dataset?.v||1;
+const sens=()=>segVal('#segSens'),rate=()=>segVal('#segRate');
+for(const g of ['#segSens','#segRate'])$(g).onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(g).children)x.setAttribute('aria-pressed',x===b);if(g==='#segSens'){drawBars(null);}else if(mode==='file')video.playbackRate=rate()};
+
+function drawBars(cur){
+ $('#bars').innerHTML=M.map(m=>{
+  const v=cur?cur[m.k]:NaN;
+  if(!baseline){const ok=Number.isFinite(v);return `<div class="tile idle"><div class="t"><span>${m.n}</span></div><div class="v num">${ok?v.toFixed(0)+(m.rel?'':m.u):'–'}</div><div class="track"></div></div>`}
+  const dv=dev(m.k,v,baseline[m.k]);const thr=m.thr*sens();const span=thr*3;const ok=Number.isFinite(dv);
+  const p=ok?Math.max(-1,Math.min(1,dv/span)):0;const bad=ok&&Math.abs(dv)>thr;const z=thr/span*50;
+  return `<div class="tile ${ok?(bad?'bad':'good'):'idle'}"><div class="t"><span>${m.n}</span><span>${bad?esc((dv>0?m.hi:m.lo)||''):''}</span></div><div class="v num">${ok?(dv>0?'+':'')+dv.toFixed(1)+m.u:'–'}</div><div class="track"><s style="left:${50-z}%;width:${2*z}%"></s><i style="left:${50+p*50}%"></i></div></div>`;
+ }).join('');
+ $('#baseInfo').textContent=baseline?'綠色區是容許範圍':'先設一支基準箭';
+}
+function counts(){$('#baseCount').textContent=baseline?baseline.n:0;$('#baseTop').textContent=baseline?`基準 ${baseline.n} 箭`:'未設基準';$('#baseDot').className='dot'+(baseline?' on':'');$('#endCount').textContent=shots.filter(s=>s.end===endNo).length;$('#allCount').textContent=shots.length;$('#bBase').disabled=!shots.length;$('#bEnd').disabled=!shots.filter(s=>s.end===endNo).length}
+drawBars(null);counts();
+
+// ---------- voice ----------
+let voiceReady=false;
+function primeVoice(){try{if(!voiceReady&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);voiceReady=true}}catch{}}
+function say(t){if(!$('#cVoice').checked)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=1.15;speechSynthesis.speak(u)}catch{}}
+let alertTimer;
+function flash(t){const a=$('#alert');a.textContent=t;a.style.display='block';clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.style.display='none',1800)}
+
+// ---------- pose model ----------
+let landmarker=null,loading=null;
+async function loadModel(){
+ if(landmarker)return landmarker;
+ if(loading)return loading;
+ loading=(async()=>{
+  $('#pill').textContent='載入模型中…';
+  const base=new URL('./',document.baseURI);
+  const {PoseLandmarker}=await import(new URL('vision_bundle.mjs',base).href);
+  const fileset={wasmLoaderPath:new URL('wasm/vision_wasm_internal.js',base).href,wasmBinaryPath:new URL('wasm/vision_wasm_internal.wasm',base).href};
+  $('#pill').textContent='下載姿勢模型中…';
+  const b64=await (await fetch(new URL('pose_model_b64.txt',base).href)).text();
+  const bin=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
+  const opts=d=>({baseOptions:{modelAssetBuffer:bin.slice(),delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
+  try{landmarker=await PoseLandmarker.createFromOptions(fileset,opts('GPU'))}
+  catch(e){landmarker=await PoseLandmarker.createFromOptions(fileset,opts('CPU'))}
+  $('#pill').textContent='模型就緒';
+  return landmarker;
+ })();
+ try{return await loading}catch(e){loading=null;throw e}
+}
+
+// ---------- capture loop ----------
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const thumb=document.createElement('canvas');thumb.width=240;thumb.height=180;const tctx=thumb.getContext('2d');
+const video=document.createElement('video');video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
+let stream=null,running=false,mode=null,lastTs=0,ring=[],lastThumb=0,wakeLock=null;
+let seg=null; // current full-draw segment
+let pendingFinal=[];
+
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[0,11],[0,12]];
+function drawSkel(lm,full,W,H){
+ ctx.lineWidth=Math.max(3,W/160);ctx.strokeStyle=full?'#ff3b30':'#ffd200';
+ for(const [a,b] of BONES){if((lm[a].visibility??1)<.3||(lm[b].visibility??1)<.3)continue;ctx.beginPath();ctx.moveTo(lm[a].x*W,lm[a].y*H);ctx.lineTo(lm[b].x*W,lm[b].y*H);ctx.stroke()}
+ ctx.fillStyle='#fff';for(const i of [0,11,12,13,14,15,16,23,24]){if((lm[i].visibility??1)<.3)continue;ctx.beginPath();ctx.arc(lm[i].x*W,lm[i].y*H,ctx.lineWidth*1.2,0,7);ctx.fill()}
+}
+
+function setPill(t,c,sec){const p=$('#pill');p.textContent=t;p.className='pill'+(c?' '+c:'');const tm=$('#timer');if(sec!=null){tm.innerHTML=sec.toFixed(1)+'<small>s</small>';tm.classList.add('on')}else tm.classList.remove('on')}
+
+function processFrame(now,mediaTime){
+ const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return;
+ const scale=Math.min(1,720/Math.max(vw,vh));const W=Math.round(vw*scale),H=Math.round(vh*scale);
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;thumb.height=Math.round(240*H/W);$('#stage').style.aspectRatio=W+'/'+H}
+ ctx.drawImage(video,0,0,W,H);
+ let ts=performance.now();if(ts<=lastTs)ts=lastTs+1;lastTs=ts;
+ let res;try{res=landmarker.detectForVideo(video,ts)}catch(e){return}
+ const lm=res.landmarks&&res.landmarks[0];
+ const t=mode==='file'?mediaTime*1000:now;
+ let c=null;
+ if(lm){c=compute(lm,W,H);drawSkel(lm,c&&c.full,W,H)}
+ // ring buffer for replay at ~8 fps
+ if(t-lastThumb>120||t<lastThumb){lastThumb=t;tctx.drawImage(cv,0,0,thumb.width,thumb.height);ring.push({t,img:thumb.toDataURL('image/jpeg',.55)});while(ring.length&&ring[0].t<t-6000)ring.shift();if(ring.length>60)ring.shift()}
+ if(!c){setPill('找不到人');drawBars(null);segEnd(t);return}
+ if(c.full){
+  if(!seg)seg={t0:t,fr:[],said:false};
+  seg.fr.push({t,m:c.m});
+  const dur=(t-seg.t0)/1000;
+  setPill('滿弓','full',dur);
+  const recent=seg.fr.slice(-8);const cur={};for(const m of M)cur[m.k]=median(recent.map(f=>f.m[m.k]));
+  drawBars(cur);
+  if(baseline&&dur>.5&&!seg.said){
+   const worst=worstDev(cur);
+   if(worst){seg.said=true;flash(worst.txt);say(worst.txt)}
+  }
+ }else{
+  segEnd(t);
+  setPill(c.drawing?'拉弓中':'等待拉弓',c.drawing?'draw':'');
+  if(!c.drawing)drawBars(null);
+ }
+ // finalize pending shots (need ~0.6 s after release for replay)
+ for(const p of pendingFinal.slice()){if(t>=p.tEnd+600||t<p.tEnd){finalizeShot(p);pendingFinal.splice(pendingFinal.indexOf(p),1)}}
+}
+function worstDev(cur){
+ let best=null;
+ for(const m of M){const dv=dev(m.k,cur[m.k],baseline[m.k]);if(!Number.isFinite(dv))continue;const r=Math.abs(dv)/(m.thr*sens());const txt=dv>0?m.hi:m.lo;if(r>1&&txt&&(!best||r>best.r))best={r,txt,k:m.k}}
+ return best;
+}
+function segEnd(t){
+ if(!seg)return;
+ const s=seg;seg=null;
+ const dur=(s.fr[s.fr.length-1].t-s.t0)/1000;
+ if(dur<.6||s.fr.length<6)return;
+ pendingFinal.push({s,tEnd:s.fr[s.fr.length-1].t,dur,said:s.said});
+}
+function finalizeShot(p){
+ const fr=p.s.fr.slice(Math.floor(p.s.fr.length*.25),Math.max(Math.floor(p.s.fr.length*.25)+3,p.s.fr.length-3));
+ const m={},st={};for(const x of M){m[x.k]=median(fr.map(f=>f.m[x.k]));st[x.k]=sd(fr.map(f=>f.m[x.k]))}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ const shot={id,end:endNo,no:shots.filter(s=>s.end===endNo).length+1,at:new Date().toLocaleString('zh-TW'),dur:+p.dur.toFixed(2),m,st,base:false,imp:null,src:mode};
+ const clip=ring.filter(r=>r.t>=p.s.t0-800&&r.t<=p.tEnd+600).map(r=>r.img);
+ if(clip.length)frames.set(id,clip);
+ shots.push(shot);save();counts();
+ msg(`第 ${shot.end} 回合第 ${shot.no} 箭已記錄（滿弓 ${shot.dur} 秒）`);
+ if(document.querySelector('#list:not([hidden])'))renderList();
+}
+
+async function start(kind,file){
+ primeVoice();
+ try{await loadModel()}catch(e){msg('姿勢模型載入失敗：'+(e&&e.message||e),true);setPill('載入失敗');return}
+ stop();
+ mode=kind;ring=[];seg=null;
+ if(kind==='cam'){
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+  }catch(e){
+   msg('這個頁面不能開鏡頭（在 Claude 裡打開時瀏覽器不允許）。請改按「錄影分析」，或用獨立網址版。',true);setPill('鏡頭無法使用');return;
+  }
+  video.srcObject=stream;
+  try{wakeLock=await navigator.wakeLock?.request('screen')}catch{}
+ }else{
+  video.srcObject=null;video.src=URL.createObjectURL(file);video.playbackRate=rate();
+  video.onended=()=>{segEnd(Infinity);for(const p of pendingFinal.splice(0))finalizeShot(p);msg('影片分析完成');stop()};
+ }
+ try{await video.play()}catch(e){msg('影片無法播放：'+e.message,true);return}
+ if(kind==='file')video.playbackRate=rate();
+ $('#ph').style.display='none';running=true;document.body.classList.add('running');$('#bStop').disabled=false;
+ loop();
+}
+function loop(){
+ if(!running)return;
+ if(video.requestVideoFrameCallback){video.requestVideoFrameCallback((now,meta)=>{if(!running)return;processFrame(now,meta.mediaTime);loop()})}
+ else requestAnimationFrame(now=>{if(!running)return;processFrame(now,video.currentTime);loop()});
+}
+function stop(){
+ running=false;document.body.classList.remove('running');
+ if(stream){for(const t of stream.getTracks())t.stop();stream=null}
+ try{video.pause()}catch{}
+ if(video.src&&video.src.startsWith('blob:')){URL.revokeObjectURL(video.src);video.removeAttribute('src')}
+ try{wakeLock&&wakeLock.release()}catch{}wakeLock=null;
+ $('#bStop').disabled=true;setPill('已停止');
+}
+$('#bCam').onclick=()=>start('cam');
+$('#fVid').onchange=e=>{const f=e.target.files[0];if(f)start('file',f);e.target.value=''};
+$('#bStop').onclick=()=>{if(mode==='file'){segEnd(Infinity);for(const p of pendingFinal.splice(0))finalizeShot(p)}stop()};
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&running&&mode==='cam'){try{wakeLock=await navigator.wakeLock?.request('screen')}catch{}}});
+
+$('#bBase').onclick=()=>{
+ const last=shots[shots.length-1];if(!last)return;
+ for(const s of shots)s.base=false;last.base=true;save();calcBaseline();drawBars(null);
+ msg(`已把第 ${last.end} 回合第 ${last.no} 箭設為基準`);say('已設為基準');
+};
+$('#bEnd').onclick=()=>showTab('tgt');
+
+// ---------- shot list ----------
+function shotTags(s){
+ if(!baseline)return '<span class="note">設了基準後會顯示偏差</span>';
+ const t=M.map(m=>{const dv=dev(m.k,s.m[m.k],baseline[m.k]);if(!Number.isFinite(dv))return '';const bad=Math.abs(dv)>m.thr*sens();if(!bad)return '';return `<span class="tag">${esc((dv>0?m.hi:m.lo)||m.n)} ${dv>0?'+':''}${dv.toFixed(1)}${m.u}</span>`}).join('');
+ return t||'<span class="tag ok">都在範圍內</span>';
+}
+function scoreOf(p){if(!p)return null;const r=Math.hypot(p.x,p.y);if(r>1)return 0;if(r<=.05)return 'X';return 10-Math.floor(r*10)}
+const RC=sc=>sc===null?null:sc==='X'||sc>=9?['#ffd200','#111']:sc>=7?['#e2231a','#fff']:sc>=5?['#0096d6','#fff']:sc>=3?['#222','#fff']:['#fff','#111'];
+function badge(sc){if(sc===null)return '<span class="badge none">未點落點</span>';const [bg,fg]=RC(sc);return `<span class="badge num" style="background:${bg};color:${fg}">${sc}</span>`}
+function renderList(){
+ const el=$('#shotList');
+ if(!shots.length){el.innerHTML='<div class="empty-list">還沒有任何一箭。去「練習」錄一回合吧。</div>';return}
+ el.innerHTML=shots.slice().reverse().map(s=>{
+  const f=frames.has(s.id);
+  return `<article class="shot" data-id="${esc(s.id)}">
+  ${f?`<div class="media"><canvas width="480" height="360" data-play="${esc(s.id)}"></canvas><button class="play" data-a="play" aria-label="回放"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#111"/></svg></button></div>`:''}
+  <div class="body">
+  <div class="hd"><div><b>第 ${s.end} 回合・第 ${s.no} 箭</b><div class="note num">滿弓 ${s.dur} 秒・${esc(s.at)}</div></div>${badge(scoreOf(s.imp))}</div>
+  <div class="tags">${s.base?'<span class="tag base">基準</span>':''}${shotTags(s)}</div>
+  <div class="ops"><button data-a="base">${s.base?'移出基準':'加入基準'}</button><button data-a="del">刪除</button></div>
+  </div></article>`}).join('');
+ for(const c of el.querySelectorAll('canvas[data-play]'))showFrame(c,frames.get(c.dataset.play),Math.floor(frames.get(c.dataset.play).length/2));
+}
+function showFrame(c,arr,i){const im=new Image();im.onload=()=>{const h=Math.round(c.width*im.height/im.width);if(c.height!==h)c.height=h;c.getContext('2d').drawImage(im,0,0,c.width,h)};im.src=arr[i]}
+$('#shotList').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;const card=b.closest('.shot');const s=shots.find(x=>x.id===card.dataset.id);if(!s)return;
+ if(b.dataset.a==='play'){const c=card.querySelector('canvas');const arr=frames.get(s.id);let i=0;b.style.visibility='hidden';const iv=setInterval(()=>{showFrame(c,arr,i++);if(i>=arr.length){clearInterval(iv);b.style.visibility=''}},125)}
+ if(b.dataset.a==='base'){s.base=!s.base;save();calcBaseline();renderList();drawBars(null)}
+ if(b.dataset.a==='del'){if(await ask('刪除這一箭的紀錄？')){shots=shots.filter(x=>x!==s);frames.delete(s.id);save();calcBaseline();renderList();counts()}}
+};
+$('#bClear').onclick=async()=>{if(await ask('清除全部箭的紀錄和基準？這個不能復原。')){shots=[];extras=[];endNo=1;frames.clear();save();calcBaseline();renderList();counts();drawBars(null)}};
+$('#bCopy').onclick=async()=>{
+ const head=['回合','箭','時間','滿弓秒數','基準','分數','落點x','落點y',...M.map(m=>m.n+'('+m.u+')')];
+ const rows=shots.map(s=>[s.end,s.no,s.at,s.dur,s.base?1:0,scoreOf(s.imp)??'',s.imp?s.imp.x.toFixed(3):'',s.imp?s.imp.y.toFixed(3):'',...M.map(m=>Number.isFinite(s.m[m.k])?s.m[m.k].toFixed(2):'')]);
+ const csv=[head,...rows].map(r=>r.map(v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
+ try{await navigator.clipboard.writeText(csv);msg('已複製 CSV，可以貼到試算表')}catch{msg('瀏覽器不讓複製',true)}
+};
+
+// ---------- target ----------
+let selShot=null;
+function endShots(){return shots.filter(s=>s.end===endNo)}
+function renderTarget(){
+ const es=endShots();
+ if(!selShot||!es.find(s=>s.id===selShot))selShot=(es.find(s=>!s.imp)||es[0]||{}).id||null;
+ $('#chips').innerHTML=es.map(s=>`<button data-id="${esc(s.id)}" aria-pressed="${s.id===selShot}" class="chip${s.imp?' done':''}">第 ${s.no} 箭${s.imp?'・'+scoreOf(s.imp):''}</button>`).join('')||'<span class="note">這回合還沒有錄到的箭，可以用「加一支未錄到的箭」只記分。</span>';
+ $('#endTitle').textContent=`第 ${endNo} 回合`;
+ {const ps=[...es.filter(s=>s.imp).map(s=>s.imp),...extras.filter(e=>e.end===endNo)];$('#endScore').textContent=ps.map(scoreOf).reduce((a,v)=>a+(v==='X'?10:v),0)}
+ const cols=['#fff','#fff','#222','#222','#0096d6','#0096d6','#e2231a','#e2231a','#ffd200','#ffd200'];
+ let svg='';
+ for(let i=0;i<10;i++){const r=100-i*10;const dark=i===2||i===3;svg+=`<circle r="${r}" fill="${cols[i]}" stroke="${dark?'#fff':'#222'}" stroke-width=".5"/>`}
+ svg+=`<circle r="5" fill="none" stroke="#222" stroke-width=".4"/><line x1="-2" x2="2" stroke="#222" stroke-width=".4"/><line y1="-2" y2="2" stroke="#222" stroke-width=".4"/>`;
+ const pts=[...es.filter(s=>s.imp).map(s=>({x:s.imp.x,y:s.imp.y,l:s.no,id:s.id})),...extras.filter(e=>e.end===endNo).map((e,i)=>({x:e.x,y:e.y,l:'+',ex:i}))];
+ for(const p of pts){svg+=`<g data-id="${p.id||''}" data-ex="${p.ex??''}" style="cursor:pointer"><circle cx="${p.x*100}" cy="${-p.y*100}" r="4.6" fill="#111" stroke="#fff" stroke-width="1.2"/><text x="${p.x*100}" y="${-p.y*100+2.4}" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="Space Grotesk,sans-serif">${p.l}</text></g>`}
+ $('#face').innerHTML=svg;
+ renderAdvice();
+}
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;selShot=b.dataset.id;renderTarget()};
+let extraMode=false;
+$('#bExtra').onclick=()=>{extraMode=true;msg('點靶面放一支只記分的箭')};
+$('#face').onclick=e=>{
+ const g=e.target.closest('g');
+ if(g){if(g.dataset.id){const s=shots.find(x=>x.id===g.dataset.id);if(s){s.imp=null;selShot=s.id}}else if(g.dataset.ex!==''){const list=extras.filter(x=>x.end===endNo);const it=list[+g.dataset.ex];extras=extras.filter(x=>x!==it)}save();renderTarget();return}
+ const svg=$('#face');const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+ const x=p.x/100,y=-p.y/100;
+ if(extraMode||!selShot){extras.push({end:endNo,x,y});extraMode=false}
+ else{const s=shots.find(z=>z.id===selShot);if(s){s.imp={x,y};const nx=endShots().find(z=>!z.imp);selShot=nx?nx.id:selShot}}
+ save();renderTarget();renderList();
+};
+$('#bNewEnd').onclick=()=>{endNo++;save();counts();selShot=null;msg(`開始第 ${endNo} 回合`);showTab('live')};
+
+// ---------- advice ----------
+const TIP={
+ sh:{hi:'前肩聳起：肩膀被弓壓上來。想像前肩往下、往後收，把弓的重量交給骨架。常見結果是高低不穩，也比較容易打到手臂。',lo:'前肩壓得比平常低：多半是身體或頭的位置跟著變了，先確認站姿和頭的位置一致。'},
+ arm:{hi:'前手比基準抬高：同樣瞄點下前手抬高，箭通常偏高。檢查是不是看靶時抬頭、或前肩一起聳起。',lo:'前手比基準低：容易偏低。可能是累了、弓重撐不住，或撒放前前手先掉。'},
+ elb:{lo:'前手肘彎了：前臂沒有撐住，拉距和瞄準高度會跟著變。前手伸直但不要鎖死，肘窩轉向垂直地面。'},
+ del:{hi:'拉弓手肘偏高：一般問題不大，但跟基準不同代表用力方式不一樣。',lo:'拉弓手肘偏低（掉到箭線下面）：用手臂拉而不是用背，撒放時容易往外拔，常見左右散。想像用手肘往後拉，讓肘和箭在同一條線上。'},
+ len:{hi:'拉距比基準長：靠位點可能跑到更後面，或頭往前探，箭通常偏高。',lo:'拉距不足：沒拉到靠位或滿弓後縮弓，箭通常偏低。滿弓後要持續擴張，不是停住。'},
+ hx:{hi:'頭往前探去找弦：靠位會變，左右和高低都會受影響。讓弦來靠臉，頭保持固定。',lo:'頭往後縮：靠位跟平常不同，先確認每次頭的轉向一樣。'},
+ hy:{hi:'頭抬起來：靠位變低（相對下巴），箭通常偏高。',lo:'頭壓低了：常跟著前肩聳起或身體前傾出現。'},
+ lean:{hi:'身體往靶傾：重心跑到前腳，高低和左右都會不穩。重心放在兩腳中間。',lo:'身體後仰：常見於弓重太重或拉弓時用身體去扛。後仰時前肩也容易聳起。'},
+};
+const r2=x=>Math.round(x*10)/10;
+function pearson(a,b){const n=a.length;if(n<5)return NaN;const ma=a.reduce((s,x)=>s+x,0)/n,mb=b.reduce((s,x)=>s+x,0)/n;let sab=0,sa=0,sb=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2}return sab/Math.sqrt(sa*sb||1)}
+function dirWord(x,y){const h=Math.abs(x)>.08?(x>0?'右':'左'):'';const v=Math.abs(y)>.08?(y>0?'上':'下'):'';return (h+v)||'中間'}
+const AC=(ic,cl,title,body)=>`<div class="advc"><p class="k"><i class="${cl}">${ic}</i>${title}</p>${body}</div>`;
+function groupAdvice(pts,label){
+ if(pts.length<2)return '';
+ const mx=pts.reduce((s,p)=>s+p.x,0)/pts.length,my=pts.reduce((s,p)=>s+p.y,0)/pts.length;
+ const sx=sd(pts.map(p=>p.x)),sy=sd(pts.map(p=>p.y));
+ const scores=pts.map(scoreOf).map(s=>s==='X'?10:s);const tot=scores.reduce((a,b)=>a+b,0);
+ const title=`${label}・${pts.length} 箭 <span class="num">${tot}</span> 分`;let h=`<p class="m">平均每箭 <span class="num">${(tot/pts.length).toFixed(1)}</span> 分</p>`;
+ const off=Math.hypot(mx,my);
+ if(off>.15)h+=`<p>整組偏<b>${dirWord(mx,my)}</b>約 ${r2(off*10)} 環。如果箭群本身集中，這是瞄準器的事：瞄準器往箭偏的方向調（偏右就往右調，偏高就往上調）。</p>`;
+ else h+=`<p>箭群中心在靶心附近，不需要動瞄準器。</p>`;
+ if(pts.length>=3){
+  if(sy>sx*1.5&&sy>.08)h+=`<p><b>上下散</b>比左右散大。常見原因：拉距不一致、前肩或前手高度變了、撒放時前手掉。下面看哪一項在你這幾箭裡變動最大。</p>`;
+  else if(sx>sy*1.5&&sx>.08)h+=`<p><b>左右散</b>比上下散大。常見原因：拉弓手肘不在箭線上、撒放往外拔、頭的位置或握弓扭力不同。握弓和撒放這個鏡頭量不到。</p>`;
+  else if(Math.max(sx,sy)>.12)h+=`<p>上下左右都散，先把一致性做起來：同樣的站姿、靠位、拉距。</p>`;
+ }
+ return AC('◎','y',title,h);
+}
+function renderAdvice(){
+ const out=[];
+ const es=endShots(),ep=[...es.filter(s=>s.imp).map(s=>s.imp),...extras.filter(e=>e.end===endNo)];
+ const allp=[...shots.filter(s=>s.imp).map(s=>s.imp),...extras];
+ if(!ep.length&&!allp.length&&!shots.length){$('#adv').innerHTML='<div class="empty-list">射幾支箭、點完落點之後，這裡會出建議。</div>';return}
+ out.push(groupAdvice(ep,`第 ${endNo} 回合`));
+ if(allp.length>ep.length)out.push(groupAdvice(allp,'全部回合'));
+ // posture vs baseline
+ if(!baseline){out.push(AC('!','','還沒有基準','<p>現在只能看落點。先在「練習」把一支好箭設為基準，姿勢建議才會出來。</p>'))}
+ else{
+  const pool=shots.filter(s=>!s.base);
+  if(pool.length){
+   const rows=M.map(m=>{const d=pool.map(s=>dev(m.k,s.m[m.k],baseline[m.k])).filter(Number.isFinite);if(!d.length)return null;const thr=m.thr*sens();const over=d.filter(x=>Math.abs(x)>thr);const hi=over.filter(x=>x>0).length,lo=over.length-hi;return {m,n:d.length,over:over.length,hi,lo,mean:d.reduce((a,b)=>a+b,0)/d.length,spread:sd(d)}}).filter(Boolean).sort((a,b)=>b.over/b.n-a.over/a.n);
+   const top=rows.filter(r=>r.over/r.n>=.3).slice(0,3);
+   if(top.length){
+    out.push(AC('↯','r','最常跑掉的姿勢',top.map(r=>{const side=r.hi>=r.lo?'hi':'lo';const tip=TIP[r.m.k][side]||TIP[r.m.k].hi||TIP[r.m.k].lo;return `<p><b>${r.m.n}</b>：${r.n} 箭裡有 ${r.over} 箭超過門檻（平均 ${r.mean>0?'+':''}${r2(r.mean)}${r.m.u}）。${esc(tip)}</p>`}).join('')));
+   }else out.push(AC('✓','g','姿勢一致性不錯','<p>非基準的箭裡，沒有哪一項有三成以上超過門檻。可以把靈敏度調到「嚴格」再看。</p>'));
+   const shaky=pool.map(s=>s.st&&s.st.arm).filter(Number.isFinite);
+   if(shaky.length&&median(shaky)>2)out.push(AC('≈','r','滿弓時晃動',`<p>前手高度在滿弓期間的變動中位數約 ${r2(median(shaky))}°。可能是弓重偏重或滿弓停太久，先試著縮短瞄準時間。</p>`));
+  }
+  // correlation impact vs posture
+  const paired=shots.filter(s=>s.imp&&!s.base);
+  if(paired.length>=5){
+   const found=[];
+   for(const m of M){const xs=[],ys=[],xx=[];for(const s of paired){const d=dev(m.k,s.m[m.k],baseline[m.k]);if(Number.isFinite(d)){xs.push(d);ys.push(s.imp.y);xx.push(s.imp.x)}}if(xs.length<5)continue;const ry=pearson(xs,ys),rx=pearson(xs,xx);if(Math.abs(ry)>=.5)found.push({m,r:ry,ax:'y',n:xs.length});if(Math.abs(rx)>=.5)found.push({m,r:rx,ax:'x',n:xs.length})}
+   found.sort((a,b)=>Math.abs(b.r)-Math.abs(a.r));
+   if(found.length)out.push(AC('⇄','','落點跟哪個姿勢一起動',found.slice(0,3).map(f=>`<p>${f.m.n}越${f.m.k==='len'?'長':'大'}，箭越偏${f.ax==='y'?(f.r>0?'上':'下'):(f.r>0?'右':'左')}（r=${f.r.toFixed(2)}，${f.n} 箭）。</p>`).join('')+'<p class="m">箭數少的時候相關可能是巧合，累積 20 箭以上比較可信。</p>'));
+   else out.push(AC('⇄','','落點跟姿勢',`<p>有 ${paired.length} 支箭同時有落點和姿勢，還看不出哪個姿勢跟落點一起動。</p>`));
+  }else out.push(AC('⇄','','落點跟姿勢',`<p class="m">再多 ${5-paired.length} 支有姿勢又有落點的箭，就會開始分析落點跟姿勢的關係。</p>`));
+ }
+ out.push('<p class="note" style="padding:0 4px">建議是依一般射箭教學的常見因果寫的規則，加上你自己的數字，不是教練診斷。</p>');
+ $('#adv').innerHTML=out.join('');
+}
+}
+</script>
+</body>
+</html>
