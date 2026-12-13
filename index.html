@@ -47,6 +47,10 @@ section[hidden]{display:none}
 .empty p{padding:0 18px 16px;font-size:14px;color:#bdbdbd;text-align:center}
 .hud{position:absolute;inset:12px;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
 .hud-top{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.hud-r{display:flex;align-items:start;gap:8px}
+.flip{pointer-events:auto;display:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(15,15,17,.72);color:#fff;place-items:center;cursor:pointer}
+.flip svg{width:22px;height:22px}
+.running.cam .flip{display:grid}
 .pill{background:rgba(15,15,17,.72);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 12px 6px 10px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
 .pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#8d8d8d}
 .pill.draw::before{background:var(--gold)}
@@ -199,7 +203,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <p>手機在胸口那一側，跟射線垂直，橫拿。第一次會下載約 15 MB 的姿勢模型。</p>
 </div>
 <div class="hud">
-<div class="hud-top"><span class="pill" id="pill">未開始</span><span class="timer num" id="timer">0.0<small>s</small></span></div>
+<div class="hud-top"><span class="pill" id="pill">未開始</span><span class="hud-r"><span class="timer num" id="timer">0.0<small>s</small></span><button class="flip" id="bFlip" aria-label="切換前後鏡頭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><path d="M9 12a3 3 0 0 1 5.5-1.6M15 14a3 3 0 0 1-5.5 1.6"/><path d="M14.5 8.5v2h-2M9.5 17.5v-2h2"/></svg></button></span></div>
 <div class="alert" id="alert"></div>
 </div>
 </div>
@@ -486,6 +490,33 @@ function finalizeShot(p){
  if(document.querySelector('#list:not([hidden])'))renderList();
 }
 
+let facing=LS.get('rcv.facing2','user');
+const mirror=()=>{cv.style.transform=mode==='cam'&&facing==='user'?'scaleX(-1)':''};
+async function openCam(want){
+ const size={width:{ideal:1280},height:{ideal:720}};
+ const gum=v=>navigator.mediaDevices.getUserMedia({video:{...size,...v},audio:false});
+ let st;
+ try{st=await gum({facingMode:{exact:want}})}catch(e){st=await gum({facingMode:want})}
+ // some phones ignore facingMode: pick the camera by its label
+ const got=st.getVideoTracks()[0]?.getSettings?.().facingMode;
+ if(got!==want){
+  try{
+   const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+   const back=/back|rear|environment|後|背/i,front=/front|user|facetime|前/i;
+   const pick=cams.find(d=>(want==='environment'?back:front).test(d.label));
+   if(pick&&pick.deviceId!==st.getVideoTracks()[0]?.getSettings?.().deviceId){for(const t of st.getTracks())t.stop();st=await gum({deviceId:{exact:pick.deviceId}})}
+  }catch{}
+ }
+ return st;
+}
+async function flipCam(){
+ if(mode!=='cam'||!running)return;
+ facing=facing==='environment'?'user':'environment';LS.set('rcv.facing2',facing);
+ for(const t of stream.getTracks())t.stop();
+ try{stream=await openCam(facing);video.srcObject=stream;await video.play();mirror();msg(facing==='environment'?'已切到後鏡頭':'已切到前鏡頭')}
+ catch(e){msg('切換鏡頭失敗：'+e.message,true)}
+}
+$('#bFlip').onclick=flipCam;
 async function start(kind,file){
  primeVoice();
  try{await loadModel()}catch(e){msg('姿勢模型載入失敗：'+(e&&e.message||e),true);setPill('載入失敗');return}
@@ -493,11 +524,11 @@ async function start(kind,file){
  mode=kind;ring=[];seg=null;
  if(kind==='cam'){
   try{
-   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+   stream=await openCam(facing);
   }catch(e){
    msg('這個頁面不能開鏡頭（在 Claude 裡打開時瀏覽器不允許）。請改按「錄影分析」，或用獨立網址版。',true);setPill('鏡頭無法使用');return;
   }
-  video.srcObject=stream;
+  video.srcObject=stream;mirror();
   try{wakeLock=await navigator.wakeLock?.request('screen')}catch{}
  }else{
   video.srcObject=null;video.src=URL.createObjectURL(file);video.playbackRate=rate();
@@ -505,7 +536,7 @@ async function start(kind,file){
  }
  try{await video.play()}catch(e){msg('影片無法播放：'+e.message,true);return}
  if(kind==='file')video.playbackRate=rate();
- $('#ph').style.display='none';running=true;document.body.classList.add('running');$('#bStop').disabled=false;
+ $('#ph').style.display='none';running=true;document.body.classList.add('running');document.body.classList.toggle('cam',kind==='cam');$('#bStop').disabled=false;
  loop();
 }
 function loop(){
@@ -514,7 +545,7 @@ function loop(){
  else requestAnimationFrame(now=>{if(!running)return;processFrame(now,video.currentTime);loop()});
 }
 function stop(){
- running=false;document.body.classList.remove('running');
+ running=false;document.body.classList.remove('running');cv.style.transform='';
  if(stream){for(const t of stream.getTracks())t.stop();stream=null}
  try{video.pause()}catch{}
  if(video.src&&video.src.startsWith('blob:')){URL.revokeObjectURL(video.src);video.removeAttribute('src')}
