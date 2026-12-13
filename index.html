@@ -50,7 +50,8 @@ section[hidden]{display:none}
 .hud-r{display:flex;align-items:start;gap:8px}
 .flip{pointer-events:auto;display:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(15,15,17,.72);color:#fff;place-items:center;cursor:pointer}
 .flip svg{width:22px;height:22px}
-.running.cam .flip{display:grid}
+.running.cam .flip,.running .lockb{display:grid}
+.picking .stage canvas{cursor:crosshair;outline:3px solid var(--gold);outline-offset:-3px}
 .pill{background:rgba(15,15,17,.72);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 12px 6px 10px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
 .pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#8d8d8d}
 .pill.draw::before{background:var(--gold)}
@@ -203,7 +204,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <p>手機在胸口那一側，跟射線垂直，橫拿。第一次會下載約 15 MB 的姿勢模型。</p>
 </div>
 <div class="hud">
-<div class="hud-top"><span class="pill" id="pill">未開始</span><span class="hud-r"><span class="timer num" id="timer">0.0<small>s</small></span><button class="flip" id="bFlip" aria-label="切換前後鏡頭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><path d="M9 12a3 3 0 0 1 5.5-1.6M15 14a3 3 0 0 1-5.5 1.6"/><path d="M14.5 8.5v2h-2M9.5 17.5v-2h2"/></svg></button></span></div>
+<div class="hud-top"><span class="pill" id="pill">未開始</span><span class="hud-r"><span class="timer num" id="timer">0.0<small>s</small></span><button class="flip lockb" id="bLock" aria-label="定位我"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/><path d="M2 6V2h4M22 6V2h-4M2 18v4h4M22 18v4h-4"/></svg></button><button class="flip" id="bFlip" aria-label="切換前後鏡頭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><path d="M9 12a3 3 0 0 1 5.5-1.6M15 14a3 3 0 0 1-5.5 1.6"/><path d="M14.5 8.5v2h-2M9.5 17.5v-2h2"/></svg></button></span></div>
 <div class="alert" id="alert"></div>
 </div>
 </div>
@@ -214,6 +215,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 </div>
 <div class="prefs">
 <label class="switch"><input type="checkbox" id="cVoice" checked>語音提醒</label>
+<label class="switch"><input type="checkbox" id="cBlur" checked>背景模糊</label>
 <div class="seg" id="segSens" role="group" aria-label="提醒靈敏度"><button data-v="0.7" aria-pressed="false">嚴格</button><button data-v="1" aria-pressed="true">一般</button><button data-v="1.5" aria-pressed="false">寬鬆</button></div>
 <div class="seg" id="segRate" role="group" aria-label="影片分析速度"><button data-v="0.5" aria-pressed="false">慢速分析</button><button data-v="1" aria-pressed="true">正常速度</button></div>
 </div>
@@ -407,7 +409,7 @@ async function loadModel(){
   $('#pill').textContent='下載姿勢模型中…';
   const b64=await (await fetch(new URL('pose_model_b64.txt',base).href)).text();
   const bin=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
-  const opts=d=>({baseOptions:{modelAssetBuffer:bin.slice(),delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
+  const opts=d=>({baseOptions:{modelAssetBuffer:bin.slice(),delegate:d},runningMode:'VIDEO',numPoses:3,outputSegmentationMasks:true,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
   try{landmarker=await PoseLandmarker.createFromOptions(fileset,opts('GPU'))}
   catch(e){landmarker=await PoseLandmarker.createFromOptions(fileset,opts('CPU'))}
   $('#pill').textContent='模型就緒';
@@ -433,17 +435,69 @@ function drawSkel(lm,full,W,H){
 
 function setPill(t,c,sec){const p=$('#pill');p.textContent=t;p.className='pill'+(c?' '+c:'');const tm=$('#timer');if(sec!=null){tm.innerHTML=sec.toFixed(1)+'<small>s</small>';tm.classList.add('on')}else tm.classList.remove('on')}
 
+// ---------- pick the archer + background blur ----------
+let lock=null,picking=false;
+const small=document.createElement('canvas'),sctx=small.getContext('2d');
+const person=document.createElement('canvas'),pctx=person.getContext('2d');
+const mcv=document.createElement('canvas'),mctx=mcv.getContext('2d');
+function center(lm){const ids=[11,12,23,24].filter(i=>(lm[i].visibility??1)>.3);if(!ids.length)return null;return {x:ids.reduce((a,i)=>a+lm[i].x,0)/ids.length,y:ids.reduce((a,i)=>a+lm[i].y,0)/ids.length}}
+function sizeOf(lm){const xs=[0,11,12,15,16,23,24].map(i=>lm[i].x),ys=[0,11,12,15,16,23,24].map(i=>lm[i].y);return (Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys))}
+function pickPerson(all){
+ if(!all.length)return -1;
+ if(lock){
+  let best=-1,bd=1e9;all.forEach((lm,i)=>{const c=center(lm);if(!c)return;const d=Math.hypot(c.x-lock.x,c.y-lock.y);if(d<bd){bd=d;best=i}});
+  if(best<0||bd>.22)return -1; // the locked archer is not in view: don't jump to someone else
+  const c=center(all[best]);lock={x:lock.x*.7+c.x*.3,y:lock.y*.7+c.y*.3};return best;
+ }
+ let best=0;all.forEach((lm,i)=>{if(sizeOf(lm)>sizeOf(all[best]))best=i});return best; // no lock yet: the largest person
+}
+function paint(W,H,mask){
+ const blur=$('#cBlur').checked;
+ if(!blur||!mask){ctx.drawImage(video,0,0,W,H);return}
+ // blurred background: shrink then stretch back (works on every browser, unlike ctx.filter)
+ const sw=Math.max(16,Math.round(W/14)),sh=Math.max(12,Math.round(H/14));
+ if(small.width!==sw){small.width=sw;small.height=sh}
+ sctx.drawImage(video,0,0,sw,sh);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(small,0,0,W,H);
+ ctx.fillStyle='rgba(10,10,12,.25)';ctx.fillRect(0,0,W,H);
+ // sharp archer through the segmentation mask
+ const mw=mask.width,mh=mask.height;let f;try{f=mask.getAsFloat32Array()}catch{ctx.drawImage(video,0,0,W,H);return}
+ if(mcv.width!==mw||mcv.height!==mh){mcv.width=mw;mcv.height=mh}
+ const img=mctx.createImageData(mw,mh),d=img.data;
+ for(let i=0,j=3;i<f.length;i++,j+=4)d[j]=f[i]>.5?255:f[i]*400;
+ mctx.putImageData(img,0,0);
+ if(person.width!==W||person.height!==H){person.width=W;person.height=H}
+ pctx.globalCompositeOperation='source-over';pctx.clearRect(0,0,W,H);pctx.drawImage(mcv,0,0,W,H);
+ pctx.globalCompositeOperation='source-in';pctx.drawImage(video,0,0,W,H);
+ ctx.drawImage(person,0,0);
+}
+function drawLock(lm,W,H){const c=center(lm);if(!c)return;ctx.strokeStyle='#ffd200';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(c.x*W,c.y*H,Math.max(W,H)*.06,0,7);ctx.stroke();ctx.setLineDash([])}
+$('#bLock').onclick=()=>{if(!running){msg('先開鏡頭或錄影，再定位自己');return}picking=true;document.body.classList.add('picking');msg('點一下畫面上的你')};
+cv.addEventListener('click',e=>{
+ if(!running)return;
+ const r=cv.getBoundingClientRect();
+ // canvas uses object-fit: contain, so work out where the picture sits
+ const k=Math.min(r.width/cv.width,r.height/cv.height),pw=cv.width*k,ph=cv.height*k;
+ let x=(e.clientX-r.left-(r.width-pw)/2)/pw,y=(e.clientY-r.top-(r.height-ph)/2)/ph;
+ if(cv.style.transform.includes('-1'))x=1-x;
+ if(x<0||x>1||y<0||y>1)return;
+ lock={x,y};picking=false;document.body.classList.remove('picking');msg('已鎖定你，其他人不會被偵測。要換人再按「定位我」。');
+});
 function processFrame(now,mediaTime){
  const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return;
  const scale=Math.min(1,720/Math.max(vw,vh));const W=Math.round(vw*scale),H=Math.round(vh*scale);
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;thumb.height=Math.round(240*H/W);$('#stage').style.aspectRatio=W+'/'+H}
- ctx.drawImage(video,0,0,W,H);
  let ts=performance.now();if(ts<=lastTs)ts=lastTs+1;lastTs=ts;
- let res;try{res=landmarker.detectForVideo(video,ts)}catch(e){return}
- const lm=res.landmarks&&res.landmarks[0];
+ let res;try{res=landmarker.detectForVideo(video,ts)}catch(e){ctx.drawImage(video,0,0,W,H);return}
+ const all=res.landmarks||[];
+ const idx=pickPerson(all);
+ const lm=idx>=0?all[idx]:null;
+ const mask=idx>=0&&res.segmentationMasks?res.segmentationMasks[idx]:null;
+ paint(W,H,mask);
+ if(res.segmentationMasks)for(const m of res.segmentationMasks){try{m.close()}catch{}}
  const t=mode==='file'?mediaTime*1000:now;
  let c=null;
- if(lm){c=compute(lm,W,H);drawSkel(lm,c&&c.full,W,H)}
+ if(lm){c=compute(lm,W,H);drawSkel(lm,c&&c.full,W,H);if(lock)drawLock(lm,W,H)}
  // ring buffer for replay at ~8 fps
  if(t-lastThumb>120||t<lastThumb){lastThumb=t;tctx.drawImage(cv,0,0,thumb.width,thumb.height);ring.push({t,img:thumb.toDataURL('image/jpeg',.55)});while(ring.length&&ring[0].t<t-6000)ring.shift();if(ring.length>60)ring.shift()}
  if(!c){setPill('找不到人');drawBars(null);segEnd(t);return}
@@ -521,7 +575,7 @@ async function start(kind,file){
  primeVoice();
  try{await loadModel()}catch(e){msg('姿勢模型載入失敗：'+(e&&e.message||e),true);setPill('載入失敗');return}
  stop();
- mode=kind;ring=[];seg=null;
+ mode=kind;ring=[];seg=null;lock=null;
  if(kind==='cam'){
   try{
    stream=await openCam(facing);
