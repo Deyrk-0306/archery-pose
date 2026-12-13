@@ -173,7 +173,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<span class="note num" style="font-size:11px;padding:2px 6px;border-radius:6px;background:var(--sur2)">v4</span>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v5</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -286,6 +286,15 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <li>落點目前用手點，自動辨識靶面還沒做。</li>
 <li>建議是依一般射箭教學常見的因果寫成規則，加上你這幾箭的統計。箭數少時只是線索，不是教練診斷。</li>
 <li>在 Claude 頁面裡瀏覽器不讓網頁開鏡頭，這裡只能用錄影分析。要即時語音，需要把同一個網頁放在一般 https 網址。</li>
+</ul>
+<div class="sec-h" id="log"><h2>更新紀錄</h2></div>
+<ul class="caveats">
+<li><b class="num">v5</b>・2026/12/13 21:55<br>加這份更新紀錄；左上角版本號可以點，直接跳到這裡。</li>
+<li><b class="num">v4</b>・2026/12/13 21:50<br>左上角顯示版本號，方便確認手機拿到的是不是新版。</li>
+<li><b class="num">v3</b>・2026/12/13 21:48<br>新增「定位我」：點畫面上的自己，只追蹤你，後面的人不算。新增背景模糊（可關），回放也一起模糊。</li>
+<li><b class="num">v2.1</b>・2026/12/13 21:46<br>預設改用前鏡頭，畫面像照鏡子；右上角可切換前後鏡頭，會記住上次的選擇。</li>
+<li><b class="num">v2</b>・2026/12/13 21:38<br>介面改成手機 App 樣式：底部分頁、滿弓計時、姿勢儀表卡、回放卡片、深色模式。放上 GitHub Pages，可以即時開鏡頭。</li>
+<li><b class="num">v1</b>・2026/12/13 21:33<br>第一版：抓骨架、設基準、滿弓比對 8 項姿勢、語音提醒、每箭回放、靶面點落點、中文建議。</li>
 </ul>
 </section>
 </main>
@@ -572,6 +581,7 @@ async function flipCam(){
  catch(e){msg('切換鏡頭失敗：'+e.message,true)}
 }
 $('#bFlip').onclick=flipCam;
+$('#vTag').onclick=()=>{showTab('help');setTimeout(()=>$('#log').scrollIntoView(),50)};
 async function start(kind,file){
  primeVoice();
  try{await loadModel()}catch(e){msg('姿勢模型載入失敗：'+(e&&e.message||e),true);setPill('載入失敗');return}
