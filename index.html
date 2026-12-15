@@ -55,6 +55,7 @@ section[hidden]{display:none}
 .pill{background:rgba(15,15,17,.72);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 12px 6px 10px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
 .pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#8d8d8d}
 .pill.draw::before{background:var(--gold)}
+.recp{display:none}.recp::before{background:var(--red)!important;animation:blink 1s infinite}.recording .recp{display:inline-flex}
 .pill.full{background:var(--red)}
 .pill.full::before{background:#fff;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.25}}
@@ -84,6 +85,8 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
 .switch input:checked{background:var(--ok)}
 .switch input:checked::after{transform:translateX(16px)}
+.membar{margin-top:12px;background:var(--badbg);color:var(--red);font-weight:700;border-radius:12px;padding:10px 14px;font-size:14px}
+.membar[hidden]{display:none}
 .clipbox{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .clipbox .note{width:100%;margin:0}
 .msgs{display:grid;gap:6px;margin-top:12px}
@@ -186,7 +189,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v7</button>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v8.1</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -218,7 +221,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <p>手機在胸口那一側，跟射線垂直，橫拿。第一次會下載約 15 MB 的姿勢模型。</p>
 </div>
 <div class="hud">
-<div class="hud-top"><span class="pill" id="pill">未開始</span><span class="hud-r"><span class="timer num" id="timer">0.0<small>s</small></span><button class="flip lockb" id="bLock" aria-label="定位我"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/><path d="M2 6V2h4M22 6V2h-4M2 18v4h4M22 18v4h-4"/></svg></button><button class="flip" id="bFlip" aria-label="切換前後鏡頭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><path d="M9 12a3 3 0 0 1 5.5-1.6M15 14a3 3 0 0 1-5.5 1.6"/><path d="M14.5 8.5v2h-2M9.5 17.5v-2h2"/></svg></button></span></div>
+<div class="hud-top"><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill" id="pill">未開始</span><span class="pill recp">錄影中</span></span><span class="hud-r"><span class="timer num" id="timer">0.0<small>s</small></span><button class="flip lockb" id="bLock" aria-label="定位我"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/><path d="M2 6V2h4M22 6V2h-4M2 18v4h4M22 18v4h-4"/></svg></button><button class="flip" id="bFlip" aria-label="切換前後鏡頭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><path d="M9 12a3 3 0 0 1 5.5-1.6M15 14a3 3 0 0 1-5.5 1.6"/><path d="M14.5 8.5v2h-2M9.5 17.5v-2h2"/></svg></button></span></div>
 <div class="alert" id="alert"></div>
 </div>
 </div>
@@ -228,12 +231,14 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <button class="big stop" id="bStop" disabled>停止</button>
 </div>
 <div class="prefs">
-<label class="switch"><input type="checkbox" id="cVoice" checked>語音提醒</label>
+<label class="switch"><input type="checkbox" id="cVoice" checked>語音提醒</label><button class="chipbtn" id="bVoiceTest" style="min-height:44px">試聽</button>
 <label class="switch"><input type="checkbox" id="cBlur" checked>背景模糊</label>
 <label class="switch"><input type="checkbox" id="cRec" checked>錄下這回合</label>
 <div class="seg" id="segSens" role="group" aria-label="提醒靈敏度"><button data-v="0.7" aria-pressed="false">嚴格</button><button data-v="1" aria-pressed="true">一般</button><button data-v="1.5" aria-pressed="false">寬鬆</button></div>
 <div class="seg" id="segRate" role="group" aria-label="影片分析速度"><button data-v="0.5" aria-pressed="false">慢速分析</button><button data-v="1" aria-pressed="true">正常速度</button></div>
 </div>
+<div class="membar" id="memBar" hidden></div>
+<div class="clipbox" id="clipBoxP"></div>
 <div class="msgs" id="msgs"></div>
 </div>
 <div>
@@ -306,6 +311,9 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 </ul>
 <div class="sec-h" id="log"><h2>更新紀錄</h2></div>
 <ul class="caveats">
+<li><b class="num">v8.1</b>・2026/12/15 21:25<br>修正 Android 沒聲音：開鏡頭時會先念「語音提醒已開啟」，自動挑手機裡的中文語音；沒有中文語音會告訴你去哪裡裝。新增「試聽」按鈕。</li>
+<li><b class="num">v8</b>・2026/12/15 21:20<br>從根本解決記憶體問題：錄影邊錄邊寫進手機的瀏覽器儲存空間，不放在記憶體裡，錄再久也不會把手機記憶體吃光；網頁當掉或重新整理，影片也還在。畫質稍微降低（每秒 12 張）讓檔案更小，約每分鐘 5 MB。記憶體或儲存空間快不夠時會用紅字和語音說，真的不夠會自動停止錄影。</li>
+<li><b class="num">v7.1</b>・2026/12/15 21:05<br>修正錄影：改用 Android 較穩的 WebM 格式，停止時強制收尾；畫面左上角會顯示「錄影中」；停止後練習頁就有下載按鈕；沒錄到會直接說原因。</li>
 <li><b class="num">v7</b>・2026/12/15 20:55<br>即時鏡頭會把這回合錄成影片（含骨架、背景模糊），在「紀錄」或「落點建議」頁可以手動下載。按「下一回合」才會刪掉；還沒下載會先問你。練習頁可以關掉「錄下這回合」。</li>
 <li><b class="num">v6.2</b>・2026/12/15 20:45<br>省記憶體：按「下一回合」才刪掉上一回合的回放，最多只留最近 12 箭的回放，停止時清掉暫存畫面。載入時會顯示下載百分比，按鈕不會看起來沒反應；GPU 啟動卡住 20 秒會自動改用 CPU。</li>
 <li><b class="num">v6.1</b>・2026/12/15 20:35<br>影片讀不到時（例如還在雲端相簿）會顯示原因，不會卡住。</li>
@@ -434,8 +442,20 @@ drawBars(null);counts();
 
 // ---------- voice ----------
 let voiceReady=false;
-function primeVoice(){try{if(!voiceReady&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);voiceReady=true}}catch{}}
-function say(t){if(!$('#cVoice').checked)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=1.15;speechSynthesis.speak(u)}catch{}}
+let zhVoice=null,voiceWarned=false;
+function pickVoice(){try{const v=speechSynthesis.getVoices();zhVoice=v.find(x=>/zh[-_]TW/i.test(x.lang))||v.find(x=>/zh[-_](HK|Hant)/i.test(x.lang))||v.find(x=>/^(zh|cmn)/i.test(x.lang))||null;return v.length}catch{return 0}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch{}
+// Android needs the first speech to come from a tap, and an audible one
+function primeVoice(){if(voiceReady||!$('#cVoice').checked)return;voiceReady=true;say('語音提醒已開啟')}
+function say(t){
+ if(!$('#cVoice').checked)return;
+ if(!('speechSynthesis' in window)){if(!voiceWarned){voiceWarned=true;msg('這個瀏覽器不支援語音，只能看畫面上的紅字提醒',true)}return}
+ try{
+  if(pickVoice()&&!zhVoice&&!voiceWarned){voiceWarned=true;msg('手機沒有中文語音，提醒可能念不出來。請到手機「設定 > 文字轉語音」安裝中文語音。',true)}
+  const go=()=>{const u=new SpeechSynthesisUtterance(t);if(zhVoice)u.voice=zhVoice;u.lang=zhVoice?zhVoice.lang:'zh-TW';u.rate=1.1;u.volume=1;speechSynthesis.resume();speechSynthesis.speak(u)};
+  if(speechSynthesis.speaking){speechSynthesis.cancel();setTimeout(go,120)}else go();
+ }catch{}
+}
 let alertTimer;
 function flash(t){const a=$('#alert');a.textContent=t;a.style.display='block';clearTimeout(alertTimer);alertTimer=setTimeout(()=>a.style.display='none',1800)}
 
@@ -621,6 +641,7 @@ async function flipCam(){
  catch(e){msg('切換鏡頭失敗：'+e.message,true)}
 }
 $('#bFlip').onclick=flipCam;
+$('#bVoiceTest').onclick=()=>{voiceReady=true;if(!$('#cVoice').checked){msg('語音提醒是關著的，先打開開關');return}say(baseline?'前肩聳起':'語音正常。還沒設基準，所以射箭時不會提醒')};
 $('#vTag').onclick=()=>{showTab('help');setTimeout(()=>$('#log').scrollIntoView(),50)};
 let busy=false;
 async function start(kind,file){
@@ -655,29 +676,74 @@ function loop(){
  else requestAnimationFrame(now=>{if(!running)return;processFrame(now,video.currentTime);loop()});
 }
 // ---------- round video (kept until the next round, download by hand) ----------
-let rec=null,recChunks=[],clips=[];
+// Video chunks go straight to IndexedDB (the phone's storage, not RAM) as they are recorded,
+// so a long round can't run the phone out of memory, and a crash or reload doesn't lose it.
+let rec=null,clips=LS.get('rcv.clips',[]);
+const saveClips=()=>LS.set('rcv.clips',clips);
+let dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise((ok,no)=>{try{const q=indexedDB.open('rcv-video',1);q.onupgradeneeded=()=>{const s=q.result.createObjectStore('chunks',{autoIncrement:true});s.createIndex('clip','clip')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});return dbp}
+const tx=(mode,fn)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction('chunks',mode);const r=fn(t.objectStore('chunks'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)}));
+const putChunk=(clip,blob)=>tx('readwrite',s=>s.add({clip,blob}));
+const getChunks=clip=>db().then(d=>new Promise((ok,no)=>{const q=d.transaction('chunks').objectStore('chunks').index('clip').getAll(clip);q.onsuccess=()=>ok(q.result.map(x=>x.blob));q.onerror=()=>no(q.error)}));
+const dropClip=clip=>db().then(d=>new Promise(ok=>{const t=d.transaction('chunks','readwrite');const ix=t.objectStore('chunks').index('clip');const c=ix.openCursor(IDBKeyRange.only(clip));c.onsuccess=()=>{const k=c.result;if(k){k.delete();k.continue()}};t.oncomplete=ok;t.onerror=ok})).catch(()=>{});
 function recStart(){
- if(!$('#cRec').checked||!window.MediaRecorder||!cv.captureStream)return;
- const types=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+ if(!$('#cRec').checked||!window.MediaRecorder)return;
+ const types=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4'];
  const type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||'';
- try{rec=new MediaRecorder(cv.captureStream(15),{...(type?{mimeType:type}:{}),videoBitsPerSecond:900000})}catch{rec=null;return}
- recChunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
- rec.onstop=()=>{if(recChunks.length){const blob=new Blob(recChunks,{type:rec&&rec.mimeType||type||'video/webm'});clips.push({blob,end:endNo,at:new Date(),saved:false})}recChunks=[];rec=null;renderClips()};
- rec.start(2000);
+ let src=null;try{src=cv.captureStream?cv.captureStream(12):null}catch{}
+ if(!src||!src.getVideoTracks().length)src=stream;
+ if(!src)return;
+ const id='c'+Date.now().toString(36),clip={id,end:endNo,at:Date.now(),bytes:0,type:'',saved:false,live:true};
+ let r;
+ try{r=new MediaRecorder(src,{...(type?{mimeType:type}:{}),videoBitsPerSecond:700000})}catch(e){try{r=new MediaRecorder(src)}catch(e2){msg('這支手機的瀏覽器不支援錄影：'+(e2.message||e2),true);return}}
+ clip.type=r.mimeType||type||'video/webm';
+ let failed=false;
+ r.ondataavailable=e=>{if(!e.data||!e.data.size)return;clip.bytes+=e.data.size;
+  putChunk(id,e.data).catch(err=>{if(failed)return;failed=true;const full=/quota/i.test(String(err&&err.name||err));
+   msg(full?'手機儲存空間不夠，已停止錄影。請先下載之前的影片並按「下一回合」，或清出手機空間。':'影片寫不進手機儲存空間，已停止錄影：'+(err&&err.message||err),true);memBar(full?'儲存空間不夠，已停止錄影':'錄影寫入失敗');if(rec===r)recStop()})};
+ r.onstop=()=>{document.body.classList.remove('recording');clip.live=false;
+  if(clip.bytes){saveClips();msg(`第 ${clip.end} 回合影片已存到手機（${mb(clip.bytes)}），可以下載`)}
+  else{clips=clips.filter(x=>x!==clip);saveClips();msg('這次沒錄到影片：瀏覽器沒有給任何畫面資料',true)}
+  renderClips()};
+ r.onerror=e=>{msg('錄影出錯：'+(e.error&&e.error.message||'未知'),true);memBar('錄影中斷')};
+ try{r.start(2000)}catch(e){msg('錄影無法開始：'+(e.message||e),true);return}
+ clips.push(clip);saveClips();rec=r;document.body.classList.add('recording');renderClips();
 }
-function recStop(){try{rec&&rec.state!=='inactive'&&rec.stop()}catch{}}
+function recStop(){const r=rec;rec=null;if(!r||r.state==='inactive')return;try{r.requestData&&r.requestData()}catch{}try{r.stop()}catch{}}
+// ---------- memory / storage guard ----------
+function memBar(t){const b=$('#memBar');if(!t){b.hidden=true;return}b.hidden=false;b.textContent=t}
+let memLevel=0;
+async function memCheck(){
+ let lvl=0,txt='';
+ const pm=performance.memory;const heap=pm&&pm.jsHeapSizeLimit?pm.usedJSHeapSize/pm.jsHeapSizeLimit:0;
+ if(heap>.85){lvl=2;txt='記憶體不夠了'}else if(heap>.65){lvl=1;txt='記憶體快不夠了'}
+ try{const e=await navigator.storage.estimate();const free=e.quota-e.usage;if(e.quota&&free<80*1048576){lvl=Math.max(lvl,2);txt='手機儲存空間不夠了'}else if(e.quota&&free<300*1048576&&lvl<1){lvl=1;txt='手機儲存空間快不夠了'}}catch{}
+ if(lvl===2&&rec){recStop();msg(txt+'，已自動停止錄影。請先下載影片，再按「下一回合」釋放空間。',true);say(txt);flash(txt)}
+ if(lvl!==memLevel&&lvl===1){msg(txt+'。建議先下載影片、按「下一回合」。',true);say(txt)}
+ memLevel=lvl;memBar(lvl?txt+(lvl===2?'：請先下載影片並按「下一回合」':''):'');
+}
+setInterval(memCheck,5000);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 const mb=n=>n<104858?'不到 0.1 MB':(n/1048576).toFixed(1)+' MB';
 function renderClips(){
- const c=clips.filter(x=>x.end===endNo);for(const el of [$('#clipBox'),$('#clipBoxL')]){
- if(!c.length){el.innerHTML='<p class="note">這回合還沒有錄影。開「即時鏡頭」時會自動錄（可在練習頁關掉）。</p>';continue}
- el.innerHTML=c.map((x,i)=>`<button class="chipbtn" data-clip="${clips.indexOf(x)}">${x.saved?'已下載 ':'下載 '}第 ${x.end} 回合影片${c.length>1?' '+(i+1):''}（${mb(x.blob.size)}）</button>`).join('')+'<p class="note">影片只放在這支手機的記憶體裡，按「下一回合」就會刪掉，要留就先下載。</p>'}
+ const c=clips.filter(x=>x.end===endNo);
+ for(const el of [$('#clipBox'),$('#clipBoxL'),$('#clipBoxP')]){
+  if(!el)continue;
+  if(!c.length){el.innerHTML='<p class="note">這回合還沒有錄影。開「即時鏡頭」時會自動錄（可在練習頁關掉）。</p>';continue}
+  el.innerHTML=c.map((x,i)=>x.live?`<span class="chipbtn" style="opacity:.6">錄影中（${mb(x.bytes)}）</span>`:`<button class="chipbtn" data-clip="${esc(x.id)}">${x.saved?'已下載 ':'下載 '}第 ${x.end} 回合影片${c.length>1?' '+(i+1):''}（${mb(x.bytes)}）</button>`).join('')+'<p class="note">影片存在這支手機的瀏覽器儲存空間，不佔記憶體；按「下一回合」才刪掉，要留就先下載。</p>';
+ }
 }
-function dl(x){
- const ext=/mp4/.test(x.blob.type)?'mp4':'webm';const d=x.at;const pad=n=>String(n).padStart(2,'0');
- const a=document.createElement('a');a.href=URL.createObjectURL(x.blob);a.download=`archery_end${x.end}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
- document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);x.saved=true;renderClips();
+async function dl(x){
+ let parts;try{parts=await getChunks(x.id)}catch(e){msg('讀不到這段影片：'+(e.message||e),true);return}
+ if(!parts.length){msg('這段影片已經不在手機裡了',true);return}
+ const blob=new Blob(parts,{type:x.type});
+ const ext=/mp4/.test(x.type)?'mp4':'webm';const d=new Date(x.at);const pad=n=>String(n).padStart(2,'0');
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`archery_end${x.end}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);x.saved=true;saveClips();renderClips();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-clip]');if(b){const x=clips[+b.dataset.clip];if(x)dl(x)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clip]');if(b){const x=clips.find(c=>c.id===b.dataset.clip);if(x)dl(x)}});
+// clips left over from a crash or reload: keep the ones of this round, drop any whose data is gone
+for(const c of clips)c.live=false;saveClips();
 function stop(){
  recStop();
  running=false;ring=[];document.body.classList.remove('running');cv.style.transform='';
@@ -729,7 +795,7 @@ $('#shotList').onclick=async e=>{
  if(b.dataset.a==='base'){s.base=!s.base;save();calcBaseline();renderList();drawBars(null)}
  if(b.dataset.a==='del'){if(await ask('刪除這一箭的紀錄？')){shots=shots.filter(x=>x!==s);frames.delete(s.id);save();calcBaseline();renderList();counts()}}
 };
-$('#bClear').onclick=async()=>{if(await ask('清除全部箭的紀錄和基準？這個不能復原。')){shots=[];extras=[];endNo=1;frames.clear();save();calcBaseline();renderList();counts();drawBars(null)}};
+$('#bClear').onclick=async()=>{if(await ask('清除全部箭的紀錄、基準和影片？這個不能復原。')){for(const x of clips)dropClip(x.id);clips=[];saveClips();renderClips();shots=[];extras=[];endNo=1;frames.clear();save();calcBaseline();renderList();counts();drawBars(null)}};
 $('#bCopy').onclick=async()=>{
  const head=['回合','箭','時間','滿弓秒數','基準','分數','落點x','落點y',...M.map(m=>m.n+'('+m.u+')')];
  const rows=shots.map(s=>[s.end,s.no,s.at,s.dur,s.base?1:0,scoreOf(s.imp)??'',s.imp?s.imp.x.toFixed(3):'',s.imp?s.imp.y.toFixed(3):'',...M.map(m=>Number.isFinite(s.m[m.k])?s.m[m.k].toFixed(2):'')]);
@@ -881,7 +947,7 @@ $('#face').onclick=e=>{
  else{const s=shots.find(z=>z.id===selShot);if(s){s.imp={x,y};const nx=endShots().find(z=>!z.imp);selShot=nx?nx.id:selShot}}
  save();renderTarget();renderList();
 };
-$('#bNewEnd').onclick=async()=>{const uns=clips.filter(x=>x.end===endNo&&!x.saved);if(uns.length&&!await ask(`這回合的影片還沒下載（${mb(uns.reduce((a,x)=>a+x.blob.size,0))}），開始下一回合就會刪掉。確定嗎？`))return;if(running&&mode==='cam'){recStop()}clips=clips.filter(x=>x.end!==endNo);for(const s of shots)if(s.end===endNo)frames.delete(s.id);endNo++;if(running&&mode==='cam')setTimeout(recStart,500);save();counts();selShot=null;msg(`開始第 ${endNo} 回合`);showTab('live')};
+$('#bNewEnd').onclick=async()=>{const uns=clips.filter(x=>x.end===endNo&&!x.saved&&!x.live);if(uns.length&&!await ask(`這回合的影片還沒下載（${mb(uns.reduce((a,x)=>a+x.bytes,0))}），開始下一回合就會刪掉。確定嗎？`))return;if(running&&mode==='cam'){recStop();await new Promise(r=>setTimeout(r,400))}for(const x of clips.filter(x=>x.end===endNo))dropClip(x.id);clips=clips.filter(x=>x.end!==endNo);saveClips();for(const s of shots)if(s.end===endNo)frames.delete(s.id);endNo++;if(running&&mode==='cam')setTimeout(recStart,500);save();counts();selShot=null;msg(`開始第 ${endNo} 回合`);showTab('live')};
 
 // ---------- advice ----------
 const TIP={
