@@ -184,7 +184,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v6</button>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v6.1</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -301,6 +301,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 </ul>
 <div class="sec-h" id="log"><h2>更新紀錄</h2></div>
 <ul class="caveats">
+<li><b class="num">v6.1</b>・2026/12/15 20:35<br>影片讀不到時（例如還在雲端相簿）會顯示原因，不會卡住。</li>
 <li><b class="num">v6</b>・2026/12/15 20:10<br>「落點建議」新增「拍靶面，自動記錄落點」：拍一張靶面照片，自動找靶心和每支箭，算出分數；可以刪掉錯的點、補上漏的，或手動對靶心。照片看不出哪支箭是哪一箭，所以點會先放成灰色未配對，選箭號再點它就能配對。</li>
 <li><b class="num">v5</b>・2026/12/13 21:55<br>加這份更新紀錄；左上角版本號可以點，直接跳到這裡。</li>
 <li><b class="num">v4</b>・2026/12/13 21:50<br>左上角顯示版本號，方便確認手機拿到的是不是新版。</li>
@@ -624,7 +625,8 @@ async function start(kind,file){
   video.srcObject=null;video.src=URL.createObjectURL(file);video.playbackRate=rate();
   video.onended=()=>{segEnd(Infinity);for(const p of pendingFinal.splice(0))finalizeShot(p);msg('影片分析完成');stop()};
  }
- try{await video.play()}catch(e){msg('影片無法播放：'+e.message,true);return}
+ if(kind==='file'){video.onerror=()=>{msg('這段影片讀不到。如果是從 Google 相簿選的，可能還在雲端沒下載到手機：先在相簿裡打開播一次，或改用「錄影分析」當場錄。',true);stop()}}
+ try{await video.play()}catch(e){msg('影片無法播放：'+(e.message||e)+'。如果影片在雲端相簿，請先下載到手機再選。',true);stop();return}
  if(kind==='file')video.playbackRate=rate();
  $('#ph').style.display='none';running=true;document.body.classList.add('running');document.body.classList.toggle('cam',kind==='cam');$('#bStop').disabled=false;
  loop();
