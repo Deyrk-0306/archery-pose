@@ -84,6 +84,8 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .2s}
 .switch input:checked{background:var(--ok)}
 .switch input:checked::after{transform:translateX(16px)}
+.clipbox{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.clipbox .note{width:100%;margin:0}
 .msgs{display:grid;gap:6px;margin-top:12px}
 .msg{font-size:14px;padding:10px 14px;border-radius:12px;background:var(--sur);box-shadow:var(--sh)}
 .msg.err{background:var(--badbg)}
@@ -184,7 +186,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v6.1</button>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v7</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -228,6 +230,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <div class="prefs">
 <label class="switch"><input type="checkbox" id="cVoice" checked>語音提醒</label>
 <label class="switch"><input type="checkbox" id="cBlur" checked>背景模糊</label>
+<label class="switch"><input type="checkbox" id="cRec" checked>錄下這回合</label>
 <div class="seg" id="segSens" role="group" aria-label="提醒靈敏度"><button data-v="0.7" aria-pressed="false">嚴格</button><button data-v="1" aria-pressed="true">一般</button><button data-v="1.5" aria-pressed="false">寬鬆</button></div>
 <div class="seg" id="segRate" role="group" aria-label="影片分析速度"><button data-v="0.5" aria-pressed="false">慢速分析</button><button data-v="1" aria-pressed="true">正常速度</button></div>
 </div>
@@ -254,6 +257,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <section id="list" hidden>
 <div class="sec-h"><h2>每箭紀錄</h2><span class="note">回放只留在這次打開的頁面</span></div>
 <div class="toolbar"><button class="chipbtn" id="bCopy">複製 CSV</button><button class="chipbtn" id="bClear">清除全部</button></div>
+<div class="clipbox" id="clipBoxL"></div>
 <div id="shotList" class="shots"></div>
 </section>
 
@@ -267,6 +271,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <div class="endsum"><span class="note" id="faceNote">點已有的落點可刪掉</span><span><b class="num" id="endScore">0</b> <span class="note">分</span></span></div>
 </div>
 <label class="big red" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>拍靶面，自動記錄落點<input type="file" id="fTgt" accept="image/*" capture="environment"></label>
+<div class="clipbox" id="clipBox"></div>
 <div class="actions"><button class="big pri" id="bNewEnd">下一回合</button><button class="big" id="bExtra">加一支未錄到的箭</button></div>
 </div>
 <div>
@@ -301,6 +306,8 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 </ul>
 <div class="sec-h" id="log"><h2>更新紀錄</h2></div>
 <ul class="caveats">
+<li><b class="num">v7</b>・2026/12/15 20:55<br>即時鏡頭會把這回合錄成影片（含骨架、背景模糊），在「紀錄」或「落點建議」頁可以手動下載。按「下一回合」才會刪掉；還沒下載會先問你。練習頁可以關掉「錄下這回合」。</li>
+<li><b class="num">v6.2</b>・2026/12/15 20:45<br>省記憶體：按「下一回合」才刪掉上一回合的回放，最多只留最近 12 箭的回放，停止時清掉暫存畫面。載入時會顯示下載百分比，按鈕不會看起來沒反應；GPU 啟動卡住 20 秒會自動改用 CPU。</li>
 <li><b class="num">v6.1</b>・2026/12/15 20:35<br>影片讀不到時（例如還在雲端相簿）會顯示原因，不會卡住。</li>
 <li><b class="num">v6</b>・2026/12/15 20:10<br>「落點建議」新增「拍靶面，自動記錄落點」：拍一張靶面照片，自動找靶心和每支箭，算出分數；可以刪掉錯的點、補上漏的，或手動對靶心。照片看不出哪支箭是哪一箭，所以點會先放成灰色未配對，選箭號再點它就能配對。</li>
 <li><b class="num">v5</b>・2026/12/13 21:55<br>加這份更新紀錄；左上角版本號可以點，直接跳到這裡。</li>
@@ -407,7 +414,7 @@ calcBaseline();
 function msg(t,err){const d=document.createElement('div');d.className='msg'+(err?' err':'');d.textContent=t;$('#msgs').prepend(d);while($('#msgs').children.length>1)$('#msgs').lastChild.remove()}
 function ask(t){return new Promise(r=>{const d=$('#dlg');$('#dlgT').textContent=t;d.showModal();const done=v=>{d.close();$('#dlgOk').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)})}
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>showTab(b.dataset.t);
-function showTab(t){scrollTo(0,0);for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;if(t==='list')renderList();if(t==='tgt')renderTarget()}
+function showTab(t){renderClips();scrollTo(0,0);for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==t;if(t==='list')renderList();if(t==='tgt')renderTarget()}
 const segVal=id=>+(document.querySelector(id+' [aria-pressed=true]')||{}).dataset?.v||1;
 const sens=()=>segVal('#segSens'),rate=()=>segVal('#segRate');
 for(const g of ['#segSens','#segRate'])$(g).onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(g).children)x.setAttribute('aria-pressed',x===b);if(g==='#segSens'){drawBars(null);}else if(mode==='file')video.playbackRate=rate()};
@@ -442,12 +449,17 @@ async function loadModel(){
   const base=new URL('./',document.baseURI);
   const {PoseLandmarker}=await import(new URL('vision_bundle.mjs',base).href);
   const fileset={wasmLoaderPath:new URL('wasm/vision_wasm_internal.js',base).href,wasmBinaryPath:new URL('wasm/vision_wasm_internal.wasm',base).href};
-  $('#pill').textContent='下載姿勢模型中…';
-  const b64=await (await fetch(new URL('pose_model_b64.txt',base).href)).text();
-  const bin=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0));
+  const get=async(u,label,size)=>{const res=await fetch(u);if(!res.ok)throw new Error(label+' '+res.status);const rd=res.body&&res.body.getReader?res.body.getReader():null;if(!rd)return new Uint8Array(await res.arrayBuffer());const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('#pill').textContent=`${label} ${Math.min(99,Math.round(n/size*100))}%`}const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out};
+  // warm the cache for the engine file so the progress is visible
+  await get(fileset.wasmBinaryPath,'下載引擎',9574032);
+  const txt=await get(new URL('pose_model_b64.txt',base).href,'下載模型',7703664);
+  $('#pill').textContent='準備模型中…';
+  const str=atob(new TextDecoder().decode(txt).trim());const bin=new Uint8Array(str.length);for(let i=0;i<str.length;i++)bin[i]=str.charCodeAt(i);
   const opts=d=>({baseOptions:{modelAssetBuffer:bin.slice(),delegate:d},runningMode:'VIDEO',numPoses:3,outputSegmentationMasks:true,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
-  try{landmarker=await PoseLandmarker.createFromOptions(fileset,opts('GPU'))}
-  catch(e){landmarker=await PoseLandmarker.createFromOptions(fileset,opts('CPU'))}
+  $('#pill').textContent='啟動模型中…';
+  const timeout=ms=>new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms));
+  try{landmarker=await Promise.race([PoseLandmarker.createFromOptions(fileset,opts('GPU')),timeout(20000)])}
+  catch(e){$('#pill').textContent='改用 CPU 模式…';landmarker=await PoseLandmarker.createFromOptions(fileset,opts('CPU'))}
   $('#pill').textContent='模型就緒';
   return landmarker;
  })();
@@ -575,6 +587,8 @@ function finalizeShot(p){
  const shot={id,end:endNo,no:shots.filter(s=>s.end===endNo).length+1,at:new Date().toLocaleString('zh-TW'),dur:+p.dur.toFixed(2),m,st,base:false,imp:null,src:mode};
  const clip=ring.filter(r=>r.t>=p.s.t0-800&&r.t<=p.tEnd+600).map(r=>r.img);
  if(clip.length)frames.set(id,clip);
+ // keep memory small on phones: replays only for the latest 12 shots
+ while(frames.size>12)frames.delete(frames.keys().next().value);
  shots.push(shot);save();counts();
  msg(`第 ${shot.end} 回合第 ${shot.no} 箭已記錄（滿弓 ${shot.dur} 秒）`);
  if(document.querySelector('#list:not([hidden])'))renderList();
@@ -608,9 +622,12 @@ async function flipCam(){
 }
 $('#bFlip').onclick=flipCam;
 $('#vTag').onclick=()=>{showTab('help');setTimeout(()=>$('#log').scrollIntoView(),50)};
+let busy=false;
 async function start(kind,file){
  primeVoice();
- try{await loadModel()}catch(e){msg('姿勢模型載入失敗：'+(e&&e.message||e),true);setPill('載入失敗');return}
+ if(busy)return;busy=true;$('#bCam').disabled=true;$('#ph').querySelector('p').textContent='載入中，第一次約需 10 到 60 秒，看網路速度…';
+ try{await loadModel()}catch(e){busy=false;$('#bCam').disabled=false;msg('姿勢模型載入失敗：'+(e&&e.message||e),true);setPill('載入失敗');return}
+ busy=false;$('#bCam').disabled=false;
  stop();
  mode=kind;ring=[];seg=null;lock=null;
  if(kind==='cam'){
@@ -620,6 +637,7 @@ async function start(kind,file){
    msg('這個頁面不能開鏡頭（在 Claude 裡打開時瀏覽器不允許）。請改按「錄影分析」，或用獨立網址版。',true);setPill('鏡頭無法使用');return;
   }
   video.srcObject=stream;mirror();
+  setTimeout(recStart,300);
   try{wakeLock=await navigator.wakeLock?.request('screen')}catch{}
  }else{
   video.srcObject=null;video.src=URL.createObjectURL(file);video.playbackRate=rate();
@@ -636,8 +654,33 @@ function loop(){
  if(video.requestVideoFrameCallback){video.requestVideoFrameCallback((now,meta)=>{if(!running)return;processFrame(now,meta.mediaTime);loop()})}
  else requestAnimationFrame(now=>{if(!running)return;processFrame(now,video.currentTime);loop()});
 }
+// ---------- round video (kept until the next round, download by hand) ----------
+let rec=null,recChunks=[],clips=[];
+function recStart(){
+ if(!$('#cRec').checked||!window.MediaRecorder||!cv.captureStream)return;
+ const types=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+ const type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||'';
+ try{rec=new MediaRecorder(cv.captureStream(15),{...(type?{mimeType:type}:{}),videoBitsPerSecond:900000})}catch{rec=null;return}
+ recChunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
+ rec.onstop=()=>{if(recChunks.length){const blob=new Blob(recChunks,{type:rec&&rec.mimeType||type||'video/webm'});clips.push({blob,end:endNo,at:new Date(),saved:false})}recChunks=[];rec=null;renderClips()};
+ rec.start(2000);
+}
+function recStop(){try{rec&&rec.state!=='inactive'&&rec.stop()}catch{}}
+const mb=n=>n<104858?'不到 0.1 MB':(n/1048576).toFixed(1)+' MB';
+function renderClips(){
+ const c=clips.filter(x=>x.end===endNo);for(const el of [$('#clipBox'),$('#clipBoxL')]){
+ if(!c.length){el.innerHTML='<p class="note">這回合還沒有錄影。開「即時鏡頭」時會自動錄（可在練習頁關掉）。</p>';continue}
+ el.innerHTML=c.map((x,i)=>`<button class="chipbtn" data-clip="${clips.indexOf(x)}">${x.saved?'已下載 ':'下載 '}第 ${x.end} 回合影片${c.length>1?' '+(i+1):''}（${mb(x.blob.size)}）</button>`).join('')+'<p class="note">影片只放在這支手機的記憶體裡，按「下一回合」就會刪掉，要留就先下載。</p>'}
+}
+function dl(x){
+ const ext=/mp4/.test(x.blob.type)?'mp4':'webm';const d=x.at;const pad=n=>String(n).padStart(2,'0');
+ const a=document.createElement('a');a.href=URL.createObjectURL(x.blob);a.download=`archery_end${x.end}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);x.saved=true;renderClips();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clip]');if(b){const x=clips[+b.dataset.clip];if(x)dl(x)}});
 function stop(){
- running=false;document.body.classList.remove('running');cv.style.transform='';
+ recStop();
+ running=false;ring=[];document.body.classList.remove('running');cv.style.transform='';
  if(stream){for(const t of stream.getTracks())t.stop();stream=null}
  try{video.pause()}catch{}
  if(video.src&&video.src.startsWith('blob:')){URL.revokeObjectURL(video.src);video.removeAttribute('src')}
@@ -838,7 +881,7 @@ $('#face').onclick=e=>{
  else{const s=shots.find(z=>z.id===selShot);if(s){s.imp={x,y};const nx=endShots().find(z=>!z.imp);selShot=nx?nx.id:selShot}}
  save();renderTarget();renderList();
 };
-$('#bNewEnd').onclick=()=>{endNo++;save();counts();selShot=null;msg(`開始第 ${endNo} 回合`);showTab('live')};
+$('#bNewEnd').onclick=async()=>{const uns=clips.filter(x=>x.end===endNo&&!x.saved);if(uns.length&&!await ask(`這回合的影片還沒下載（${mb(uns.reduce((a,x)=>a+x.blob.size,0))}），開始下一回合就會刪掉。確定嗎？`))return;if(running&&mode==='cam'){recStop()}clips=clips.filter(x=>x.end!==endNo);for(const s of shots)if(s.end===endNo)frames.delete(s.id);endNo++;if(running&&mode==='cam')setTimeout(recStart,500);save();counts();selShot=null;msg(`開始第 ${endNo} 回合`);showTab('live')};
 
 // ---------- advice ----------
 const TIP={
