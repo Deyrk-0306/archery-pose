@@ -189,7 +189,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v8.1</button>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v8.2</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -311,6 +311,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 </ul>
 <div class="sec-h" id="log"><h2>更新紀錄</h2></div>
 <ul class="caveats">
+<li><b class="num">v8.2</b>・2026/12/15 21:40<br>開網頁就在背景先下載模型，不用等按下按鈕；兩個檔案同時下載。下載完存在手機快取，之後再打開幾秒就好，不用重新下載。</li>
 <li><b class="num">v8.1</b>・2026/12/15 21:25<br>修正 Android 沒聲音：開鏡頭時會先念「語音提醒已開啟」，自動挑手機裡的中文語音；沒有中文語音會告訴你去哪裡裝。新增「試聽」按鈕。</li>
 <li><b class="num">v8</b>・2026/12/15 21:20<br>從根本解決記憶體問題：錄影邊錄邊寫進手機的瀏覽器儲存空間，不放在記憶體裡，錄再久也不會把手機記憶體吃光；網頁當掉或重新整理，影片也還在。畫質稍微降低（每秒 12 張）讓檔案更小，約每分鐘 5 MB。記憶體或儲存空間快不夠時會用紅字和語音說，真的不夠會自動停止錄影。</li>
 <li><b class="num">v7.1</b>・2026/12/15 21:05<br>修正錄影：改用 Android 較穩的 WebM 格式，停止時強制收尾；畫面左上角會顯示「錄影中」；停止後練習頁就有下載按鈕；沒錄到會直接說原因。</li>
@@ -461,26 +462,39 @@ function flash(t){const a=$('#alert');a.textContent=t;a.style.display='block';cl
 
 // ---------- pose model ----------
 let landmarker=null,loading=null;
+function status(t){$('#pill').textContent=t;const p=$('#ph p');if(p&&$('#ph').style.display!=='none')p.textContent=t}
 async function loadModel(){
  if(landmarker)return landmarker;
  if(loading)return loading;
  loading=(async()=>{
-  $('#pill').textContent='載入模型中…';
   const base=new URL('./',document.baseURI);
   const {PoseLandmarker}=await import(new URL('vision_bundle.mjs',base).href);
   const fileset={wasmLoaderPath:new URL('wasm/vision_wasm_internal.js',base).href,wasmBinaryPath:new URL('wasm/vision_wasm_internal.wasm',base).href};
-  const get=async(u,label,size)=>{const res=await fetch(u);if(!res.ok)throw new Error(label+' '+res.status);const rd=res.body&&res.body.getReader?res.body.getReader():null;if(!rd)return new Uint8Array(await res.arrayBuffer());const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('#pill').textContent=`${label} ${Math.min(99,Math.round(n/size*100))}%`}const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out};
-  // warm the cache for the engine file so the progress is visible
-  await get(fileset.wasmBinaryPath,'下載引擎',9574032);
-  const txt=await get(new URL('pose_model_b64.txt',base).href,'下載模型',7703664);
-  $('#pill').textContent='準備模型中…';
-  const str=atob(new TextDecoder().decode(txt).trim());const bin=new Uint8Array(str.length);for(let i=0;i<str.length;i++)bin[i]=str.charCodeAt(i);
+  // first visit: download once (about 8 MB over the network) and keep it in the phone's cache;
+  // later visits load straight from the phone in a second or two
+  let cache=null;try{cache=await caches.open('rcv-model-v1')}catch{}
+  const prog={};const show=()=>{const t=Object.values(prog);const got=t.reduce((a,x)=>a+x.n,0),all=t.reduce((a,x)=>a+x.size,0);status(`下載模型 ${Math.min(99,Math.round(got/all*100))}%（只有第一次）`)};
+  const get=async(u,key,size)=>{
+   prog[key]={n:0,size};
+   if(cache){try{const hit=await cache.match(key);if(hit){const b=new Uint8Array(await hit.arrayBuffer());prog[key].n=size;return {b,cached:true}}}catch{}}
+   const res=await fetch(u);if(!res.ok)throw new Error(key+' '+res.status);
+   const rd=res.body&&res.body.getReader?res.body.getReader():null;let out;
+   if(!rd)out=new Uint8Array(await res.arrayBuffer());
+   else{const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;prog[key].n=Math.min(n,size);show()}out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}}
+   return {b:out,cached:false};
+  };
+  status('載入模型中…');
+  const [W,T]=await Promise.all([get(fileset.wasmBinaryPath,'engine.wasm',9574032),get(new URL('pose_model_b64.txt',base).href,'pose.task',7703664)]);
+  let bin=T.b;
+  if(!T.cached){status('準備模型中…');const str=atob(new TextDecoder().decode(T.b).trim());bin=new Uint8Array(str.length);for(let i=0;i<str.length;i++)bin[i]=str.charCodeAt(i)}
+  if(cache){try{if(!W.cached)await cache.put('engine.wasm',new Response(W.b,{headers:{'content-type':'application/wasm'}}));if(!T.cached)await cache.put('pose.task',new Response(bin))}catch{}}
+  fileset.wasmBinaryPath=URL.createObjectURL(new Blob([W.b],{type:'application/wasm'}));
   const opts=d=>({baseOptions:{modelAssetBuffer:bin.slice(),delegate:d},runningMode:'VIDEO',numPoses:3,outputSegmentationMasks:true,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
-  $('#pill').textContent='啟動模型中…';
+  status('啟動模型中…');
   const timeout=ms=>new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms));
   try{landmarker=await Promise.race([PoseLandmarker.createFromOptions(fileset,opts('GPU')),timeout(20000)])}
-  catch(e){$('#pill').textContent='改用 CPU 模式…';landmarker=await PoseLandmarker.createFromOptions(fileset,opts('CPU'))}
-  $('#pill').textContent='模型就緒';
+  catch(e){status('改用 CPU 模式…');landmarker=await PoseLandmarker.createFromOptions(fileset,opts('CPU'))}
+  status('模型就緒，按「即時鏡頭」開始');
   return landmarker;
  })();
  try{return await loading}catch(e){loading=null;throw e}
@@ -646,7 +660,7 @@ $('#vTag').onclick=()=>{showTab('help');setTimeout(()=>$('#log').scrollIntoView(
 let busy=false;
 async function start(kind,file){
  primeVoice();
- if(busy)return;busy=true;$('#bCam').disabled=true;$('#ph').querySelector('p').textContent='載入中，第一次約需 10 到 60 秒，看網路速度…';
+ if(busy)return;busy=true;$('#bCam').disabled=true;
  try{await loadModel()}catch(e){busy=false;$('#bCam').disabled=false;msg('姿勢模型載入失敗：'+(e&&e.message||e),true);setPill('載入失敗');return}
  busy=false;$('#bCam').disabled=false;
  stop();
@@ -754,6 +768,7 @@ function stop(){
  $('#bStop').disabled=true;setPill('已停止');
 }
 $('#bCam').onclick=()=>start('cam');
+setTimeout(()=>{loadModel().catch(e=>status('模型載入失敗，按「即時鏡頭」再試一次'))},400);
 $('#fVid').onchange=e=>{const f=e.target.files[0];if(f)start('file',f);e.target.value=''};
 $('#bStop').onclick=()=>{if(mode==='file'){segEnd(Infinity);for(const p of pendingFinal.splice(0))finalizeShot(p)}stop()};
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&running&&mode==='cam'){try{wakeLock=await navigator.wakeLock?.request('screen')}catch{}}});
