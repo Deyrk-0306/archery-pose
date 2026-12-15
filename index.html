@@ -161,6 +161,17 @@ th{font-size:13px;color:var(--mute);font-weight:500}
 .scroll{overflow-x:auto}
 .caveats{display:grid;gap:8px;padding:0;list-style:none;margin:0}
 .caveats li{background:var(--sur);border-radius:14px;padding:12px 14px;font-size:15px;box-shadow:var(--sh)}
+#snap{position:fixed;inset:0;z-index:50;background:#0b0b0c;color:#f3f3f1;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#snap[hidden]{display:none}
+.snap-top{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+.snap-top .chipbtn{background:#222;color:#fff;box-shadow:none}
+.snap-stage{display:grid;place-items:center;overflow:hidden;padding:0 8px}
+#snCv{max-width:100%;max-height:100%;touch-action:manipulation;cursor:crosshair}
+.snap-bar{padding:10px 16px;padding-bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;background:#141518}
+.snap-bar .note{color:#a9aaae}
+.snap-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.snap-row .chipbtn{background:#26272b;color:#fff;box-shadow:none;min-width:44px}
+.snap-row b{min-width:1.5em;text-align:center;font-size:20px}
 dialog{border:0;border-radius:20px;padding:20px;max-width:360px;width:calc(100% - 40px);background:var(--sur);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
@@ -173,7 +184,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v5</button>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v6</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -253,8 +264,9 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <div class="facecard">
 <div class="chips" id="chips"></div>
 <svg id="face" viewBox="-110 -110 220 220" role="img" aria-label="靶面"></svg>
-<div class="endsum"><span class="note">點已有的落點可刪掉</span><span><b class="num" id="endScore">0</b> <span class="note">分</span></span></div>
+<div class="endsum"><span class="note" id="faceNote">點已有的落點可刪掉</span><span><b class="num" id="endScore">0</b> <span class="note">分</span></span></div>
 </div>
+<label class="big red" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>拍靶面，自動記錄落點<input type="file" id="fTgt" accept="image/*" capture="environment"></label>
 <div class="actions"><button class="big pri" id="bNewEnd">下一回合</button><button class="big" id="bExtra">加一支未錄到的箭</button></div>
 </div>
 <div>
@@ -283,12 +295,13 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <li>只用一支手機的 2D 畫面估角度。身體轉向或手機位置一變，數字就會飄，所以是跟<b>自己的基準</b>比，不是跟標準姿勢比。</li>
 <li>門檻（例如前肩 4 度）是先抓的值，用一兩週後依你的數字再調。</li>
 <li>撒放（拔弦、前手掉）、握弓扭力、靠位細節，這個角度抓不準，沒有量。</li>
-<li>落點目前用手點，自動辨識靶面還沒做。</li>
+<li>拍照記落點是用顏色找黃心和箭：靶面要拍正、光線均勻；黑色箭桿插在黑環裡、或箭很密集時常會漏抓或抓錯，套用前請確認。</li>
 <li>建議是依一般射箭教學常見的因果寫成規則，加上你這幾箭的統計。箭數少時只是線索，不是教練診斷。</li>
 <li>在 Claude 頁面裡瀏覽器不讓網頁開鏡頭，這裡只能用錄影分析。要即時語音，需要把同一個網頁放在一般 https 網址。</li>
 </ul>
 <div class="sec-h" id="log"><h2>更新紀錄</h2></div>
 <ul class="caveats">
+<li><b class="num">v6</b>・2026/12/15 20:10<br>「落點建議」新增「拍靶面，自動記錄落點」：拍一張靶面照片，自動找靶心和每支箭，算出分數；可以刪掉錯的點、補上漏的，或手動對靶心。照片看不出哪支箭是哪一箭，所以點會先放成灰色未配對，選箭號再點它就能配對。</li>
 <li><b class="num">v5</b>・2026/12/13 21:55<br>加這份更新紀錄；左上角版本號可以點，直接跳到這裡。</li>
 <li><b class="num">v4</b>・2026/12/13 21:50<br>左上角顯示版本號，方便確認手機拿到的是不是新版。</li>
 <li><b class="num">v3</b>・2026/12/13 21:48<br>新增「定位我」：點畫面上的自己，只追蹤你，後面的人不算。新增背景模糊（可關），回放也一起模糊。</li>
@@ -306,6 +319,18 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <button role="tab" data-t="help" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>說明</button>
 </div></nav>
 
+<div id="snap" hidden>
+<div class="snap-top"><button class="chipbtn" id="snClose">取消</button><b>確認落點</b><button class="chipbtn" id="snApply" style="background:var(--red);color:#fff">套用</button></div>
+<div class="snap-stage"><canvas id="snCv"></canvas></div>
+<div class="snap-bar">
+<p id="snInfo" class="note"></p>
+<div class="snap-row">
+<span class="note">箭數</span><button class="chipbtn" id="snMinus" aria-label="少一支">−</button><b class="num" id="snN">6</b><button class="chipbtn" id="snPlus" aria-label="多一支">+</button>
+<button class="chipbtn" id="snCal">手動對靶心</button>
+</div>
+<p class="note">點錯的點可以刪掉，點空白處可以補一支。自動偵測是猜的，套用前請確認。</p>
+</div>
+</div>
 <dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="big stop" id="dlgNo" style="grid-column:auto">取消</button><button class="big red" id="dlgOk">確定</button></div></dialog>
 
 <script type="module">
@@ -675,22 +700,136 @@ function renderTarget(){
  if(!selShot||!es.find(s=>s.id===selShot))selShot=(es.find(s=>!s.imp)||es[0]||{}).id||null;
  $('#chips').innerHTML=es.map(s=>`<button data-id="${esc(s.id)}" aria-pressed="${s.id===selShot}" class="chip${s.imp?' done':''}">第 ${s.no} 箭${s.imp?'・'+scoreOf(s.imp):''}</button>`).join('')||'<span class="note">這回合還沒有錄到的箭，可以用「加一支未錄到的箭」只記分。</span>';
  $('#endTitle').textContent=`第 ${endNo} 回合`;
+ {const un=extras.filter(e=>e.end===endNo).length,free=es.filter(s=>!s.imp).length;$('#faceNote').textContent=un&&free?'灰色「+」是還沒配對的點：選箭號，再點那個點就配對':'點已有的落點可刪掉'}
  {const ps=[...es.filter(s=>s.imp).map(s=>s.imp),...extras.filter(e=>e.end===endNo)];$('#endScore').textContent=ps.map(scoreOf).reduce((a,v)=>a+(v==='X'?10:v),0)}
  const cols=['#fff','#fff','#222','#222','#0096d6','#0096d6','#e2231a','#e2231a','#ffd200','#ffd200'];
  let svg='';
  for(let i=0;i<10;i++){const r=100-i*10;const dark=i===2||i===3;svg+=`<circle r="${r}" fill="${cols[i]}" stroke="${dark?'#fff':'#222'}" stroke-width=".5"/>`}
  svg+=`<circle r="5" fill="none" stroke="#222" stroke-width=".4"/><line x1="-2" x2="2" stroke="#222" stroke-width=".4"/><line y1="-2" y2="2" stroke="#222" stroke-width=".4"/>`;
  const pts=[...es.filter(s=>s.imp).map(s=>({x:s.imp.x,y:s.imp.y,l:s.no,id:s.id})),...extras.filter(e=>e.end===endNo).map((e,i)=>({x:e.x,y:e.y,l:'+',ex:i}))];
- for(const p of pts){svg+=`<g data-id="${p.id||''}" data-ex="${p.ex??''}" style="cursor:pointer"><circle cx="${p.x*100}" cy="${-p.y*100}" r="4.6" fill="#111" stroke="#fff" stroke-width="1.2"/><text x="${p.x*100}" y="${-p.y*100+2.4}" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="Space Grotesk,sans-serif">${p.l}</text></g>`}
+ for(const p of pts){svg+=`<g data-id="${p.id||''}" data-ex="${p.ex??''}" style="cursor:pointer"><circle cx="${p.x*100}" cy="${-p.y*100}" r="4.6" fill="${p.id?'#111':'#6b6b68'}" stroke="#fff" stroke-width="1.2"/><text x="${p.x*100}" y="${-p.y*100+2.4}" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="Space Grotesk,sans-serif">${p.l}</text></g>`}
  $('#face').innerHTML=svg;
  renderAdvice();
 }
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;selShot=b.dataset.id;renderTarget()};
+// ---------- photo -> impacts ----------
+const snap={img:null,W:0,H:0,data:null,geo:null,cands:[],pts:[],n:6,cal:null};
+function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}return [h,mx?d/mx:0,mx]}
+function components(mask,w,h,min){
+ const lab=new Int32Array(w*h).fill(-1),out=[];const st=[];
+ for(let i=0;i<w*h;i++){if(!mask[i]||lab[i]>=0)continue;const pix=[];lab[i]=out.length;st.push(i);
+  while(st.length){const k=st.pop();pix.push(k);const x=k%w,y=(k/w)|0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const j=Y*w+X;if(mask[j]&&lab[j]<0){lab[j]=out.length;st.push(j)}}}
+  if(pix.length>=min)out.push(pix);}
+ return out;
+}
+function pca(pix,w){let sx=0,sy=0;for(const k of pix){sx+=k%w;sy+=(k/w)|0}const n=pix.length,cx=sx/n,cy=sy/n;let a=0,b=0,c=0;for(const k of pix){const x=k%w-cx,y=((k/w)|0)-cy;a+=x*x;b+=x*y;c+=y*y}a/=n;b/=n;c/=n;const tr=a+c,det=a*c-b*b,disc=Math.sqrt(Math.max(0,tr*tr/4-det));const l1=tr/2+disc,l2=Math.max(1e-6,tr/2-disc);const th=Math.atan2(l1-a,b)||(a>=c?0:Math.PI/2);return {cx,cy,l1,l2,th}}
+// geometry: ellipse of the gold (10/9) zone -> normalized target coords (radius 1 = outer edge, y up)
+function toNorm(g,X,Y){const dx=X-g.cx,dy=Y-g.cy,c=Math.cos(g.th),s=Math.sin(g.th);const u=(dx*c+dy*s)/g.A,v=(-dx*s+dy*c)/g.B;return {x:u*c-v*s,y:-(u*s+v*c)}}
+function toImg(g,x,y){const X=x,Y=-y,c=Math.cos(g.th),s=Math.sin(g.th);const u=X*c+Y*s,v=-X*s+Y*c;return {X:g.cx+g.A*u*c-g.B*v*s,Y:g.cy+g.A*u*s+g.B*v*c}}
+function findTarget(d,w,h){
+ const m=new Uint8Array(w*h);
+ for(let i=0;i<w*h;i++){const [H,S,V]=rgb2hsv(d[i*4],d[i*4+1],d[i*4+2]);if(H>=36&&H<=70&&S>.38&&V>.42)m[i]=1}
+ const cs=components(m,w,h,Math.max(30,w*h*.0008));if(!cs.length)return null;
+ // the gold zone: big and near the middle of the photo
+ cs.sort((p,q)=>q.length-p.length);const pix=cs[0];const P=pca(pix,w);
+ // a filled ellipse has variance a^2/4 along its axis; the gold zone's edge is radius 0.2 of the face
+ return {cx:P.cx,cy:P.cy,th:P.th,A:2*Math.sqrt(P.l1)/.2,B:2*Math.sqrt(P.l2)/.2};
+}
+function findArrows(d,w,h,g){
+ const band=r=>Math.min(4,Math.floor(r/.2));
+ const samp=[[],[],[],[],[]];
+ for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const p=toNorm(g,x,y),r=Math.hypot(p.x,p.y);if(r>=.98)continue;const f=r/.2-Math.floor(r/.2);if(f<.15||f>.85)continue;const i=(y*w+x)*4;samp[band(r)].push([d[i],d[i+1],d[i+2]])}
+ const ref=samp.map(a=>{if(!a.length)return null;const md=k=>{const v=a.map(c=>c[k]).sort((p,q)=>p-q);return v[v.length>>1]};return [md(0),md(1),md(2)]});
+ const m=new Uint8Array(w*h);const T=85;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=toNorm(g,x,y),r=Math.hypot(p.x,p.y);if(r>1.02)continue;const i=(y*w+x)*4,c=[d[i],d[i+1],d[i+2]];
+  const bd=band(Math.min(r,.999)),R=ref[bd];if(!R)continue;const dist=Q=>Q?Math.hypot(c[0]-Q[0],c[1]-Q[1],c[2]-Q[2]):1e9;
+  if(dist(R)<T)continue;
+  const t=r*10,near=Math.abs(t-Math.round(t))<.2;
+  if(near){const k=Math.round(t)/10,adj=band(Math.min(.999,k+(r<k?.01:-.01)));if(dist(ref[adj])<T)continue;const L=(c[0]+c[1]+c[2])/3;if(Math.abs(t-Math.round(t))<.12&&(L<90||L>190))continue}
+  m[y*w+x]=1}
+ const pxR=Math.min(g.A,g.B);
+ const cs=components(m,w,h,Math.max(6,pxR*pxR*.0008));
+ const mk=pix=>{const P=pca(pix,w),ux=Math.cos(P.th),uy=Math.sin(P.th);let lo=1e9,hi=-1e9;for(const k of pix){const t=(k%w-P.cx)*ux+(((k/w)|0)-P.cy)*uy;if(t<lo)lo=t;if(t>hi)hi=t}return {pix,P,ux,uy,lo,hi,e1:[P.cx+ux*lo,P.cy+uy*lo],e2:[P.cx+ux*hi,P.cy+uy*hi],long:P.l1/P.l2>6}};
+ let items=cs.map(mk);
+ const close=(a,b)=>{const ds=[[a.e1,b.e1],[a.e1,b.e2],[a.e2,b.e1],[a.e2,b.e2]].map(([p,q])=>Math.hypot(p[0]-q[0],p[1]-q[1]));const md=Math.min(...ds);if(md<pxR*.05)return true;
+  if(md<pxR*.5&&(a.long||a.pix.length<40)&&(b.long||b.pix.length<40)){const L=a.pix.length>=b.pix.length?a:b,S=L===a?b:a;const off=Math.abs((S.P.cx-L.P.cx)*-L.uy+(S.P.cy-L.P.cy)*L.ux);const par=!S.long||Math.abs(L.ux*S.ux+L.uy*S.uy)>.97;return off<pxR*.03&&par}return false};
+ let merged=true;while(merged){merged=false;outer:for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){if(close(items[i],items[j])){items[i]=mk(items[i].pix.concat(items[j].pix));items.splice(j,1);merged=true;break outer}}}
+ items.sort((p,q)=>q.pix.length-p.pix.length);
+ // arrows in one photo lean the same way: vote which end is the fletching (more pixels) across all long blobs
+ const longs=items.filter(it=>it.long);let ref0=null,vote=0;
+ for(const it of longs){let ux=it.ux,uy=it.uy;if(!ref0)ref0=[ux,uy];const flip=ux*ref0[0]+uy*ref0[1]<0;const L=it.hi-it.lo;let nLo=0,nHi=0;for(const k of it.pix){const t=(k%w-it.P.cx)*it.ux+(((k/w)|0)-it.P.cy)*it.uy;if(t<it.lo+L*.3)nLo++;else if(t>it.hi-L*.3)nHi++}const hiHeavy=nHi>nLo;vote+=(hiHeavy!==flip?1:-1)*Math.min(3,Math.abs(nHi-nLo)/Math.max(1,Math.min(nHi,nLo)))}
+ return items.map(it=>{
+  let X=it.P.cx,Y=it.P.cy;
+  if(it.long&&ref0){
+   const flip=it.ux*ref0[0]+it.uy*ref0[1]<0;let tipLo=(vote>=0)!==flip; // fletching toward +ref0 when vote>=0, so the tip is the other end
+   let E=tipLo?it.e1:it.e2;const o=tipLo?it.e2:it.e1;const nE=toNorm(g,E[0],E[1]);if(Math.hypot(nE.x,nE.y)>1.05)E=o;
+   X=E[0];Y=E[1];
+  }
+  const n=toNorm(g,X,Y);return {x:n.x,y:n.y,size:it.pix.length};
+ });
+}
+function snapDraw(){
+ const c=$('#snCv'),x=c.getContext('2d');x.drawImage(snap.img,0,0,snap.W,snap.H);
+ const g=snap.geo;
+ if(g){x.lineWidth=Math.max(1.5,snap.W/400);for(const r of [.2,.4,.6,.8,1]){x.strokeStyle=r===1?'#ffd200':'rgba(255,210,0,.55)';x.beginPath();for(let a=0;a<=64;a++){const q=toImg(g,r*Math.cos(a/64*Math.PI*2),r*Math.sin(a/64*Math.PI*2));a?x.lineTo(q.X,q.Y):x.moveTo(q.X,q.Y)}x.stroke()}}
+ const R=Math.max(10,snap.W/45);
+ snap.pts.forEach((p,i)=>{const q=toImg(g,p.x,p.y);x.fillStyle='#e2231a';x.strokeStyle='#fff';x.lineWidth=R/5;x.beginPath();x.arc(q.X,q.Y,R,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.font=`700 ${R*1.1}px Space Grotesk,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(i+1,q.X,q.Y+1)});
+ if(snap.cal)$('#snInfo').textContent=snap.cal.step===0?'手動對靶心：點一下靶心正中間':'再點一下黃色區（9 分）的外緣';
+ else if(!g)$('#snInfo').textContent='找不到黃色靶心。請按「手動對靶心」。';
+ else{const sc=snap.pts.map(scoreOf).map(v=>v==='X'?10:v);$('#snInfo').innerHTML=`找到 <b>${snap.pts.length}</b> 支箭，共 <b class="num">${sc.reduce((a,b)=>a+b,0)}</b> 分（${sc.map((v,i)=>snap.pts.map(scoreOf)[i]).join('、')||'—'}）`}
+ $('#snN').textContent=snap.n;
+}
+function snapDetect(){
+ const {data,W,H}=snap;
+ if(!snap.geo){snap.pts=[];snapDraw();return}
+ snap.cands=findArrows(data.data,W,H,snap.geo).filter(p=>Math.hypot(p.x,p.y)<1.1);
+ snap.pts=snap.cands.slice(0,snap.n).map(p=>({x:p.x,y:p.y}));
+ snapDraw();
+}
+$('#fTgt').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const im=new Image();im.onload=()=>{
+  const k=Math.min(1,720/Math.max(im.width,im.height));snap.W=Math.round(im.width*k);snap.H=Math.round(im.height*k);
+  const c=$('#snCv');c.width=snap.W;c.height=snap.H;const x=c.getContext('2d');x.drawImage(im,0,0,snap.W,snap.H);
+  snap.data=x.getImageData(0,0,snap.W,snap.H);snap.img=c.cloneNode();snap.img.getContext('2d').drawImage(im,0,0,snap.W,snap.H);
+  URL.revokeObjectURL(im.src);
+  const es=endShots();snap.n=Math.max(1,es.filter(s=>!s.imp).length||es.length||6);snap.cal=null;
+  snap.geo=findTarget(snap.data.data,snap.W,snap.H);
+  $('#snap').hidden=false;document.body.style.overflow='hidden';
+  snapDetect();
+ };
+ im.onerror=()=>msg('讀不到這張照片',true);
+ im.src=URL.createObjectURL(f);
+};
+function closeSnap(){$('#snap').hidden=true;document.body.style.overflow=''}
+$('#snClose').onclick=closeSnap;
+$('#snMinus').onclick=()=>{snap.n=Math.max(1,snap.n-1);snap.pts=snap.pts.slice(0,snap.n);snapDraw()};
+$('#snPlus').onclick=()=>{snap.n=Math.min(24,snap.n+1);const extra=snap.cands.find(c=>!snap.pts.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<.02));if(extra&&snap.pts.length<snap.n)snap.pts.push({x:extra.x,y:extra.y});snapDraw()};
+$('#snCal').onclick=()=>{snap.cal={step:0};snapDraw()};
+$('#snCv').onclick=e=>{
+ const c=$('#snCv'),r=c.getBoundingClientRect();const X=(e.clientX-r.left)*c.width/r.width,Y=(e.clientY-r.top)*c.height/r.height;
+ if(snap.cal){
+  if(snap.cal.step===0){snap.cal={step:1,cx:X,cy:Y};snapDraw();return}
+  const rad=Math.hypot(X-snap.cal.cx,Y-snap.cal.cy)/.2;snap.geo={cx:snap.cal.cx,cy:snap.cal.cy,th:0,A:rad,B:rad};snap.cal=null;snapDetect();return;
+ }
+ if(!snap.geo)return;
+ const R=Math.max(10,snap.W/45)*1.3;
+ const hit=snap.pts.findIndex(p=>{const q=toImg(snap.geo,p.x,p.y);return Math.hypot(q.X-X,q.Y-Y)<R});
+ if(hit>=0){snap.pts.splice(hit,1);snap.n=Math.max(1,snap.pts.length)}
+ else{const n=toNorm(snap.geo,X,Y);snap.pts.push(n);snap.n=Math.max(snap.n,snap.pts.length)}
+ snapDraw();
+};
+$('#snApply').onclick=()=>{
+ // a photo can't tell which arrow was which shot, so the points go in unpaired; pair them on the target view
+ for(const p of snap.pts)extras.push({end:endNo,x:p.x,y:p.y,photo:1});
+ save();closeSnap();renderTarget();renderList();
+};
 let extraMode=false;
 $('#bExtra').onclick=()=>{extraMode=true;msg('點靶面放一支只記分的箭')};
 $('#face').onclick=e=>{
  const g=e.target.closest('g');
- if(g){if(g.dataset.id){const s=shots.find(x=>x.id===g.dataset.id);if(s){s.imp=null;selShot=s.id}}else if(g.dataset.ex!==''){const list=extras.filter(x=>x.end===endNo);const it=list[+g.dataset.ex];extras=extras.filter(x=>x!==it)}save();renderTarget();return}
+ if(g){if(g.dataset.id){const s=shots.find(x=>x.id===g.dataset.id);if(s){s.imp=null;selShot=s.id}}else if(g.dataset.ex!==''){const list=extras.filter(x=>x.end===endNo);const it=list[+g.dataset.ex];const s=shots.find(z=>z.id===selShot);extras=extras.filter(x=>x!==it);if(s&&!s.imp&&it){s.imp={x:it.x,y:it.y};const nx=endShots().find(z=>!z.imp);selShot=nx?nx.id:selShot}}save();renderTarget();return}
  const svg=$('#face');const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
  const x=p.x/100,y=-p.y/100;
  if(extraMode||!selShot){extras.push({end:endNo,x,y});extraMode=false}
