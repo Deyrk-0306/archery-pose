@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>卡牌鑑價</title>
+<style>
+:root{--bg:#0f1115;--card:#1a1d24;--line:#2a2f3a;--fg:#e8eaed;--mut:#9aa0a6;--acc:#4f8cff;--ok:#3ecf8e;--warn:#f5a524}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--fg);font-size:15px}
+header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+header h1{font-size:18px;margin:0;flex:1}.tag{font-size:11px;color:var(--mut)}
+main{max-width:900px;margin:0 auto;padding:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+button,.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:15px;cursor:pointer}
+button.sec{background:#2a2f3a}button:disabled{opacity:.5}
+input[type=text],input[type=password],input[type=number],select{background:#0f1115;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;width:100%}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.thumbs img{height:70px;border-radius:6px}
+.c{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:24px 1fr;gap:8px}
+.c:first-child{border-top:0}.nm{font-weight:600}.meta{color:var(--mut);font-size:13px}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:6px}
+.p{background:#0f1115;border-radius:8px;padding:6px 8px}.p b{display:block;font-size:16px}.p span{font-size:11px;color:var(--mut)}
+.links a{color:var(--acc);font-size:13px;margin-right:10px;text-decoration:none;display:inline-block;margin-top:4px}
+.tot{font-size:20px;font-weight:700}.mut{color:var(--mut);font-size:13px}.warn{color:var(--warn)}
+details summary{cursor:pointer;color:var(--mut)}
+#log{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:120px;overflow:auto}
+</style>
+</head>
+<body>
+<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v1</span></header>
+<main>
+<details class="box" id="setBox">
+<summary>⚙️ 設定（第一次使用請填 Gemini API key）</summary>
+<label>Gemini API key（只存在這台裝置，<a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--acc)">免費申請</a>）</label>
+<input type="password" id="key" placeholder="AIza...">
+<div class="row">
+<div><label>辨識模型</label><select id="model">
+<option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最省）</option>
+<option value="gemini-3.5-flash">gemini-3.5-flash（較準）</option>
+<option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option>
+</select></div>
+<div><label>1 美元 = ? 台幣</label><input type="number" id="usd" value="32" step="0.1"></div>
+<div><label>1 歐元 = ? 台幣</label><input type="number" id="eur" value="34" step="0.1"></div>
+<div><label>100 日圓 = ? 台幣</label><input type="number" id="jpy" value="21" step="0.1"></div>
+</div>
+<label><input type="checkbox" id="web" checked> 用 Google 搜尋估價（球員卡、日版、台灣行情需要；會多一次呼叫）</label>
+<button class="sec" onclick="saveSet()">儲存設定</button> <button class="sec" onclick="loadFx()">自動抓匯率</button>
+</details>
+
+<div class="box">
+<div class="row">
+<label class="btn" style="text-align:center;margin:0">📷 拍照<input type="file" id="cam" accept="image/*" capture="environment" hidden multiple></label>
+<label class="btn" style="text-align:center;margin:0;background:#2a2f3a">🖼️ 選照片<input type="file" id="pick" accept="image/*" hidden multiple></label>
+</div>
+<div class="mut" style="margin-top:6px">一張照片可放多張卡（攤平、正面、光線均勻效果最好）。支援遊戲王、寶可夢、棒球（中職/MLB）、籃球、F1 等。</div>
+<div class="thumbs" id="thumbs"></div>
+<div style="margin-top:10px"><button id="go" onclick="run()" disabled>開始鑑價</button> <button class="sec" onclick="clearAll()">清除</button></div>
+</div>
+
+<div class="box" id="sumBox" hidden>
+<div class="row" style="align-items:center">
+<div><div class="mut">美國行情合計（換台幣）</div><div class="tot" id="totUS">-</div></div>
+<div><div class="mut">台灣／日本行情合計</div><div class="tot" id="totTW">-</div></div>
+</div>
+<div class="mut">只算有勾選、有價格的卡。價格是參考值，賣之前請點連結看實際成交。</div>
+<div style="margin-top:8px"><button class="sec" onclick="exportCsv()">匯出 CSV（賣卡清單）</button></div>
+</div>
+
+<div class="box" id="resBox" hidden><div id="res"></div></div>
+<div class="box"><details><summary>紀錄</summary><div id="log"></div></details></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let images=[]; let cards=[];
+const S=JSON.parse(localStorage.getItem('cardprice_set')||'{}');
+['key','model','usd','eur','jpy'].forEach(k=>{if(S[k]!=null)$(k).value=S[k]});
+if(S.web!=null)$('web').checked=S.web;
+if(!S.key)$('setBox').open=true;
+function saveSet(){['key','model','usd','eur','jpy'].forEach(k=>S[k]=$(k).value);S.web=$('web').checked;localStorage.setItem('cardprice_set',JSON.stringify(S));log('設定已儲存')}
+function log(m){$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+$('log').textContent}
+async function loadFx(){try{const r=await fetch('https://open.er-api.com/v6/latest/TWD');const j=await r.json();
+$('usd').value=(1/j.rates.USD).toFixed(2);$('eur').value=(1/j.rates.EUR).toFixed(2);$('jpy').value=(100/j.rates.JPY).toFixed(2);saveSet();log('匯率已更新')}catch(e){log('抓匯率失敗：'+e.message)}}
+
+function resize(file){return new Promise((ok,bad)=>{const img=new Image();img.onload=()=>{const M=1600;let{width:w,height:h}=img;const s=Math.min(1,M/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
+const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);ok(cv.toDataURL('image/jpeg',0.85))};img.onerror=bad;img.src=URL.createObjectURL(file)})}
+async function addFiles(fl){for(const f of fl){const d=await resize(f);images.push(d);const im=document.createElement('img');im.src=d;$('thumbs').appendChild(im)}$('go').disabled=!images.length}
+$('cam').onchange=e=>addFiles(e.target.files);$('pick').onchange=e=>addFiles(e.target.files);
+function clearAll(){images=[];cards=[];$('thumbs').innerHTML='';$('res').innerHTML='';$('resBox').hidden=$('sumBox').hidden=true;$('go').disabled=true}
+
+async function gemini(body,model){const key=$('key').value.trim();if(!key)throw new Error('請先在設定填 Gemini API key');
+const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+const u=j.usageMetadata||{};log(`${model} tokens in ${u.promptTokenCount||0} / out ${u.candidatesTokenCount||0}`);
+return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}
+
+const RECOG_PROMPT=`你是卡牌鑑定員。找出照片裡每一張卡（可能很多張），逐張辨識。只看得到的資訊，不要猜不存在的字。
+category 只能是：pokemon, yugioh, other_tcg, baseball, basketball, football, soccer, f1, other_sports。
+region 是卡的版本語言/發行地：EN, JP, TW, KR, CN, OTHER。中華職棒 CPBL 卡 region=TW、league=CPBL。
+card_number 照卡面印的寫（例如 025/165、LOB-001、#123、RC 標示放 variant）。
+variant 寫平行卡/折射/簽名/編號限量（如 /99）/全圖/異圖等。graded 若在鑑定盒裡寫公司與分數（PSA 10），否則空字串。
+search_en 是給 eBay/TCGplayer 用的英文搜尋字（年份 品牌 系列 球員或卡名 卡號 變體）；search_ja 日版卡才填日文搜尋字；search_zh 給台灣拍賣用的中文搜尋字。`;
+const RECOG_SCHEMA={type:'OBJECT',properties:{cards:{type:'ARRAY',items:{type:'OBJECT',properties:{
+category:{type:'STRING'},name:{type:'STRING',description:'卡面原文名稱或球員名'},name_zh:{type:'STRING'},set_name:{type:'STRING'},card_number:{type:'STRING'},year:{type:'STRING'},
+region:{type:'STRING'},league:{type:'STRING'},team:{type:'STRING'},rarity:{type:'STRING'},variant:{type:'STRING'},graded:{type:'STRING'},condition:{type:'STRING',description:'目測品相：近全新/輕微瑕疵/明顯瑕疵'},
+search_en:{type:'STRING'},search_ja:{type:'STRING'},search_zh:{type:'STRING'},confidence:{type:'NUMBER',description:'0-1'}},
+required:['category','name','region','search_en','confidence']}}},required:['cards']};
+
+async function recognize(dataUrl){const txt=await gemini({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:dataUrl.split(',')[1]}},{text:RECOG_PROMPT}]}],
+generationConfig:{responseMimeType:'application/json',responseSchema:RECOG_SCHEMA,temperature:0.1}},$('model').value);return JSON.parse(txt).cards||[]}
+
+async function pokemonPrice(c){if(c.region!=='EN')return null;const num=(c.card_number||'').split('/')[0].replace(/^0+/,'');
+let q=`name:"${c.name.replace(/"/g,'')}"`;if(num)q+=` number:${num}`;
+const r=await fetch('https://api.pokemontcg.io/v2/cards?pageSize=5&q='+encodeURIComponent(q));const j=await r.json();const k=j.data?.[0];if(!k)return null;
+const tp=k.tcgplayer?.prices||{};const v=Object.values(tp)[0]||{};return {src:'TCGplayer（PokemonTCG.io）',usd:v.market??v.mid??null,eur:k.cardmarket?.prices?.trendPrice??null,match:`${k.name} ${k.set?.name} ${k.number}`,img:k.images?.small}}
+async function ygoPrice(c){const nm=c.region==='EN'?c.name:(c.search_en||c.name);
+const r=await fetch('https://db.ygoprodeck.com/api/v7/cardinfo.php?num=1&offset=0&fname='+encodeURIComponent(nm.replace(/\b(LOB|SDK|[A-Z]{2,5}-[A-Z]{0,2}\d+)\b.*$/,'').trim()));const j=await r.json();const k=j.data?.[0];if(!k)return null;
+const p=k.card_prices?.[0]||{};const f=x=>{x=parseFloat(x);return x>0?x:null};return {src:'TCGplayer（YGOPRODeck，最低版本價）',usd:f(p.tcgplayer_price),eur:f(p.cardmarket_price),match:k.name,img:k.card_images?.[0]?.image_url_small}}
+
+async function webPrices(list){const items=list.map((c,i)=>`${i}. [${c.category}/${c.region}${c.league?'/'+c.league:''}] ${c.year||''} ${c.set_name||''} ${c.name} ${c.card_number||''} ${c.variant||''} ${c.graded||''}`).join('\n');
+const prompt=`用 Google 搜尋找下列每張卡「最近的實際成交價」（優先 eBay 已售出、130point、PriceCharting、TCGplayer；日版卡看 snkrdunk、遊々亭、カードラッシュ；台灣行情看 Yahoo 奇摩拍賣、露天、蝦皮、FB 卡牌社團）。
+未鑑定的裸卡就用裸卡價；有鑑定就用同分數價。找不到就填 null，不要編造。
+只回 JSON（不要其他文字）：{"prices":[{"i":編號,"us_usd":數字或null,"tw_twd":數字或null,"jp_jpy":數字或null,"note":"一句話：依據與日期"}]}
+卡片：
+${items}`;
+const txt=await gemini({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.1}},'gemini-3.5-flash-lite');
+const m=txt.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]).prices||[]:[]}
+
+const enc=encodeURIComponent;
+function links(c){const en=enc(c.search_en||c.name),zh=enc(c.search_zh||c.name_zh||c.name),ja=enc(c.search_ja||c.name);const L=[
+['eBay 已售出',`https://www.ebay.com/sch/i.html?_nkw=${en}&LH_Sold=1&LH_Complete=1`],
+['130point','https://130point.com/sales/'],
+['PriceCharting',`https://www.pricecharting.com/search-products?type=prices&q=${en}`],
+['Yahoo 拍賣',`https://tw.bid.yahoo.com/search/auction/product?p=${zh}`],
+['露天',`https://www.ruten.com.tw/find/?q=${zh}`],
+['蝦皮',`https://shopee.tw/search?keyword=${zh}`]];
+if(['pokemon','yugioh','other_tcg'].includes(c.category))L.splice(1,1,['TCGplayer',`https://www.tcgplayer.com/search/all/product?q=${en}`]);
+if(c.region==='JP')L.push(['snkrdunk',`https://snkrdunk.com/search?keywords=${ja}`],['遊々亭',`https://www.google.com/search?q=site:yuyu-tei.jp+${ja}`],['カードラッシュ',`https://www.google.com/search?q=site:cardrush.jp+${ja}`]);
+return L.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}
+
+const CAT={pokemon:'寶可夢',yugioh:'遊戲王',other_tcg:'其他卡牌',baseball:'棒球',basketball:'籃球',football:'美式足球',soccer:'足球',f1:'F1',other_sports:'運動卡'};
+const fx=()=>({usd:+$('usd').value,eur:+$('eur').value,jpy:+$('jpy').value/100});
+const twd=n=>n==null?'-':'NT$'+Math.round(n).toLocaleString();
+function usTwd(c){const f=fx();if(c.api?.usd)return c.api.usd*f.usd;if(c.web?.us_usd)return c.web.us_usd*f.usd;if(c.api?.eur)return c.api.eur*f.eur;return null}
+function twTwd(c){const f=fx();if(c.web?.tw_twd)return c.web.tw_twd;if(c.web?.jp_jpy)return c.web.jp_jpy*f.jpy;return null}
+
+function render(){$('resBox').hidden=$('sumBox').hidden=!cards.length;
+$('res').innerHTML=cards.map((c,i)=>{const f=fx();const P=[];
+if(c.api)P.push(`<div class="p"><span>${c.api.src}</span><b>${c.api.usd!=null?'US$'+c.api.usd.toFixed(2):'-'}</b><span>≈ ${twd(c.api.usd!=null?c.api.usd*f.usd:null)}${c.api.eur?` · Cardmarket €${c.api.eur.toFixed(2)}`:''}</span></div>`);
+if(c.web){if(c.web.us_usd!=null)P.push(`<div class="p"><span>美國成交（網路估）</span><b>US$${c.web.us_usd}</b><span>≈ ${twd(c.web.us_usd*f.usd)}</span></div>`);
+if(c.web.tw_twd!=null)P.push(`<div class="p"><span>台灣行情（網路估）</span><b>${twd(c.web.tw_twd)}</b></div>`);
+if(c.web.jp_jpy!=null)P.push(`<div class="p"><span>日本行情（網路估）</span><b>¥${c.web.jp_jpy.toLocaleString()}</b><span>≈ ${twd(c.web.jp_jpy*f.jpy)}</span></div>`)}
+if(!P.length)P.push(`<div class="p"><span>${c.loading?'查價中…':'沒找到價格，請點下面連結'}</span><b>-</b></div>`);
+const lowConf=(c.confidence??1)<0.6?' <span class="warn">（辨識信心低，請核對）</span>':'';
+return `<div class="c"><input type="checkbox" ${c.sel!==false?'checked':''} onchange="cards[${i}].sel=this.checked;sum()">
+<div><div class="nm">${esc(c.name_zh&&c.name_zh!==c.name?c.name_zh+'｜'+c.name:c.name)}${lowConf}</div>
+<div class="meta">${CAT[c.category]||c.category} · ${c.region}${c.league?' · '+esc(c.league):''}${c.team?' · '+esc(c.team):''} · ${esc([c.year,c.set_name,c.card_number,c.rarity,c.variant,c.graded].filter(Boolean).join(' · '))}${c.condition?' · 品相：'+esc(c.condition):''}</div>
+${c.api?.match?`<div class="meta">資料庫對到：${esc(c.api.match)}</div>`:''}
+<div class="prices">${P.join('')}</div>${c.web?.note?`<div class="meta">${esc(c.web.note)}</div>`:''}
+<div class="links">${links(c)}</div></div></div>`}).join('');sum()}
+function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function sum(){let a=0,b=0;cards.forEach(c=>{if(c.sel===false)return;a+=usTwd(c)||0;b+=twTwd(c)||0});$('totUS').textContent=twd(a);$('totTW').textContent=b?twd(b):'-'}
+
+async function run(){saveSet();$('go').disabled=true;$('go').textContent='辨識中…';cards=[];
+try{for(const im of images){const cs=await recognize(im);cs.forEach(c=>c.loading=true);cards.push(...cs);render()}
+log(`辨識到 ${cards.length} 張`);$('go').textContent='查價中…';
+await Promise.all(cards.map(async c=>{try{if(c.category==='pokemon')c.api=await pokemonPrice(c);else if(c.category==='yugioh')c.api=await ygoPrice(c)}catch(e){log('資料庫查價失敗：'+e.message)}}));render();
+if($('web').checked&&cards.length){for(let s=0;s<cards.length;s+=10){const part=cards.slice(s,s+10);try{const ps=await webPrices(part);ps.forEach(p=>{if(part[p.i])part[p.i].web=p})}catch(e){log('網路估價失敗：'+e.message)}}}
+}catch(e){log('錯誤：'+e.message);alert(e.message)}
+cards.forEach(c=>c.loading=false);render();$('go').disabled=false;$('go').textContent='開始鑑價'}
+
+function exportCsv(){const f=fx();const rows=[['類別','版本','名稱','中文名','系列','卡號','年份','聯盟','球隊','稀有度/變體','鑑定','品相','美國價(台幣)','台灣價(台幣)','依據']];
+cards.filter(c=>c.sel!==false).forEach(c=>rows.push([CAT[c.category]||c.category,c.region,c.name,c.name_zh,c.set_name,c.card_number,c.year,c.league,c.team,[c.rarity,c.variant].filter(Boolean).join(' '),c.graded,c.condition,Math.round(usTwd(c)||0)||'',Math.round(twTwd(c)||0)||'',(c.api?.src||'')+' '+(c.web?.note||'')]));
+const csv='\ufeff'+rows.map(r=>r.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='卡牌鑑價_'+new Date().toISOString().slice(0,10)+'.csv';a.click()}
+</script>
+</body>
+</html>
