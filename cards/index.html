@@ -28,7 +28,7 @@ details summary{cursor:pointer;color:var(--mut)}
 </style>
 </head>
 <body>
-<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v3</span></header>
+<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v4</span></header>
 <main>
 <details class="box" id="setBox">
 <summary>⚙️ 設定（第一次使用請填 Gemini API key）</summary>
@@ -36,8 +36,8 @@ details summary{cursor:pointer;color:var(--mut)}
 <input type="password" id="key" placeholder="AIza...">
 <div class="row">
 <div><label>辨識模型</label><select id="model">
-<option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最省）</option>
-<option value="gemini-3.5-flash">gemini-3.5-flash（較準）</option>
+<option value="gemini-3.5-flash">gemini-3.5-flash（建議，準）</option>
+<option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最省，閃卡容易認錯）</option>
 <option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option>
 </select></div>
 <input type="hidden" id="usd" value="32"><input type="hidden" id="eur" value="34"><input type="hidden" id="jpy" value="21">
@@ -86,7 +86,7 @@ loadFx();
 
 function resize(file){return new Promise((ok,bad)=>{const img=new Image();img.onload=()=>{const M=1600;let{width:w,height:h}=img;const s=Math.min(1,M/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
 const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);ok(cv.toDataURL('image/jpeg',0.85))};img.onerror=bad;img.src=URL.createObjectURL(file)})}
-async function addFiles(fl){for(const f of fl){const d=await resize(f);images.push(d);const im=document.createElement('img');im.src=d;$('thumbs').appendChild(im)}$('go').disabled=!images.length}
+async function addFiles(fl){for(const f of fl){const d=await resize(f);images.push({small:d,file:f});const im=document.createElement('img');im.src=d;$('thumbs').appendChild(im)}$('go').disabled=!images.length}
 $('cam').onchange=e=>addFiles(e.target.files);$('pick').onchange=e=>addFiles(e.target.files);
 function clearAll(){images=[];cards=[];$('thumbs').innerHTML='';$('res').innerHTML='';$('resBox').hidden=$('sumBox').hidden=true;$('go').disabled=true}
 
@@ -108,7 +108,13 @@ region:{type:'STRING'},league:{type:'STRING'},team:{type:'STRING'},rarity:{type:
 search_en:{type:'STRING'},search_ja:{type:'STRING'},search_zh:{type:'STRING'},confidence:{type:'NUMBER',description:'0-1'}},
 required:['category','name','region','search_en','confidence']}}},required:['cards']};
 
-async function recognize(dataUrl){const txt=await gemini({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:dataUrl.split(',')[1]}},{text:RECOG_PROMPT}]}],
+async function boxes(dataUrl){const txt=await gemini({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:dataUrl.split(',')[1]}},{text:'找出照片裡每一張卡片（含卡套、卡夾裡的卡），回傳卡片本體的 box_2d [ymin,xmin,ymax,xmax]，0-1000 座標。'}]}],
+generationConfig:{responseMimeType:'application/json',responseSchema:{type:'ARRAY',items:{type:'OBJECT',properties:{box_2d:{type:'ARRAY',items:{type:'INTEGER'}}},required:['box_2d']}},temperature:0}},'gemini-3.5-flash-lite');return JSON.parse(txt)}
+async function crops(file,bx){const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const W=bm.width,H=bm.height,out=[];
+for(const b of bx){const [y0,x0,y1,x1]=b.box_2d,p=.03;const sx=Math.max(0,(x0/1000-p)*W),sy=Math.max(0,(y0/1000-p)*H),sw=Math.min(W,(x1/1000+p)*W)-sx,sh=Math.min(H,(y1/1000+p)*H)-sy;
+if(sw<20||sh<20)continue;const s=Math.min(1,1200/Math.max(sw,sh));const cv=document.createElement('canvas');cv.width=Math.round(sw*s);cv.height=Math.round(sh*s);
+cv.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,cv.width,cv.height);out.push(cv.toDataURL('image/jpeg',0.88))}return out}
+async function recognize(dataUrl,single){const txt=await gemini({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:dataUrl.split(',')[1]}},{text:RECOG_PROMPT+(single?'\n這張照片只有一張卡，請仔細讀卡名與卡號（如 XXXX-JPxxx、025/165），讀不清楚的字不要自己補，降低 confidence。':'')}]}],
 generationConfig:{responseMimeType:'application/json',responseSchema:RECOG_SCHEMA,temperature:0.1}},$('model').value);return JSON.parse(txt).cards||[]}
 
 async function pokemonPrice(c){if(c.region!=='EN')return null;const num=(c.card_number||'').split('/')[0].replace(/^0+/,'');
@@ -121,11 +127,11 @@ const p=k.card_prices?.[0]||{};const f=x=>{x=parseFloat(x);return x>0?x:null};re
 
 async function webPrices(list){const items=list.map((c,i)=>`${i}. [${c.category}/${c.region}${c.league?'/'+c.league:''}] ${c.year||''} ${c.set_name||''} ${c.name} ${c.card_number||''} ${c.variant||''} ${c.graded||''}`).join('\n');
 const prompt=`用 Google 搜尋找下列每張卡「最近的實際成交價」（優先 eBay 已售出、130point、PriceCharting、TCGplayer；日版卡看 snkrdunk、遊々亭、カードラッシュ；台灣行情看 Yahoo 奇摩拍賣、露天、蝦皮、FB 卡牌社團）。
-未鑑定的裸卡就用裸卡價；有鑑定就用同分數價。找不到就填 null，不要編造。
+未鑑定的裸卡就用裸卡價；有鑑定就用同分數價。找不到就填 null，不要編造。卡號和卡名對不上時，以搜尋到的正確資料為準並在 note 說明。
 只回 JSON（不要其他文字）：{"prices":[{"i":編號,"us_usd":數字或null,"tw_twd":數字或null,"jp_jpy":數字或null,"note":"一句話：依據與日期"}]}
 卡片：
 ${items}`;
-const txt=await gemini({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.1}},'gemini-3.5-flash-lite');
+const txt=await gemini({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.1}},'gemini-3.5-flash');
 const m=txt.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]).prices||[]:[]}
 
 const enc=encodeURIComponent;
@@ -155,7 +161,7 @@ if(c.web.jp_jpy!=null)P.push(`<div class="p"><span>日本行情（網路估）</
 if(!P.length)P.push(`<div class="p"><span>${c.loading?'查價中…':'沒找到價格，請點下面連結'}</span><b>-</b></div>`);
 const lowConf=(c.confidence??1)<0.6?' <span class="warn">（辨識信心低，請核對）</span>':'';
 return `<div class="c"><input type="checkbox" ${c.sel!==false?'checked':''} onchange="cards[${i}].sel=this.checked;sum()">
-<div><div class="nm">${esc(c.name_zh&&c.name_zh!==c.name?c.name_zh+'｜'+c.name:c.name)}${lowConf}</div>
+${c.thumb?`<img src="${c.thumb}" style="grid-column:2;max-height:110px;border-radius:6px">`:""}<div style="grid-column:2"><div class="nm">${esc(c.name_zh&&c.name_zh!==c.name?c.name_zh+'｜'+c.name:c.name)}${lowConf}</div>
 <div class="meta">${CAT[c.category]||c.category} · ${c.region}${c.league?' · '+esc(c.league):''}${c.team?' · '+esc(c.team):''} · ${esc([c.year,c.set_name,c.card_number,c.rarity,c.variant,c.graded].filter(Boolean).join(' · '))}${c.condition?' · 品相：'+esc(c.condition):''}</div>
 ${c.api?.match?`<div class="meta">資料庫對到：${esc(c.api.match)}</div>`:''}
 <div class="prices">${P.join('')}</div>${c.web?.note?`<div class="meta">${esc(c.web.note)}</div>`:''}
@@ -164,10 +170,12 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt
 function sum(){let a=0,b=0;cards.forEach(c=>{if(c.sel===false)return;a+=usTwd(c)||0;b+=twTwd(c)||0});$('totUS').textContent=twd(a);$('totTW').textContent=b?twd(b):'-'}
 
 async function run(){saveSet();loadFx();$('go').disabled=true;$('go').textContent='辨識中…';cards=[];
-try{for(const im of images){const cs=await recognize(im);cs.forEach(c=>c.loading=true);cards.push(...cs);render()}
+try{for(const im of images){let cs=[];try{const bx=await boxes(im.small);const cr=await crops(im.file,bx);log(`框到 ${cr.length} 張卡`);
+const rs=await Promise.all(cr.map(async d=>{const r=await recognize(d,true);r.forEach(c=>c.thumb=d);return r[0]}));cs=rs.filter(Boolean)}catch(e){log('逐張辨識失敗，改用整張：'+e.message)}
+if(!cs.length)cs=await recognize(im.small,false);cs.forEach(c=>c.loading=true);cards.push(...cs);render()}
 log(`辨識到 ${cards.length} 張`);$('go').textContent='查價中…';
 await Promise.all(cards.map(async c=>{try{if(c.category==='pokemon')c.api=await pokemonPrice(c);else if(c.category==='yugioh')c.api=await ygoPrice(c)}catch(e){log('資料庫查價失敗：'+e.message)}}));render();
-if($('web').checked&&cards.length){for(let s=0;s<cards.length;s+=10){const part=cards.slice(s,s+10);try{const ps=await webPrices(part);ps.forEach(p=>{if(part[p.i])part[p.i].web=p})}catch(e){log('網路估價失敗：'+e.message)}}}
+if($('web').checked&&cards.length){for(let s=0;s<cards.length;s+=6){const part=cards.slice(s,s+6);try{const ps=await webPrices(part);ps.forEach(p=>{if(part[p.i])part[p.i].web=p})}catch(e){log('網路估價失敗：'+e.message)}}}
 }catch(e){log('錯誤：'+e.message);alert(e.message)}
 cards.forEach(c=>c.loading=false);render();$('go').disabled=false;$('go').textContent='開始鑑價'}
 
