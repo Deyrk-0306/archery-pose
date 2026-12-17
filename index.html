@@ -182,6 +182,50 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== v9 visual redesign: one dark "range at dusk" look, target gold as the accent ===== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0c0e12;--sur:#161a21;--sur2:#20252e;--ink:#f4f1e8;--mute:#8d94a0;--line:#262c36;--gold:#ffc931;--red:#ff4d3d;--ok:#3ddc84;--okbg:rgba(61,220,132,.12);--badbg:rgba(255,77,61,.13);--sh:none}
+body{background:radial-gradient(120% 60% at 50% -10%,#1b2230 0%,#0c0e12 60%) fixed;letter-spacing:.01em}
+.top{background:rgba(12,14,18,.8);border-bottom:1px solid var(--line)}
+.top h1{font-size:19px;letter-spacing:.08em}
+.top .sub{color:var(--mute)}
+.card,.stat,.shot,.advc,.facecard,.steps li,.caveats li,.msg,.empty-list{background:var(--sur);border:1px solid var(--line);box-shadow:none}
+.stage{border-radius:24px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.big{background:var(--sur2);color:var(--ink);border:1px solid var(--line);box-shadow:none;border-radius:18px;min-height:58px;font-size:17px}
+.big.pri{background:var(--gold);color:#111;border-color:var(--gold);box-shadow:0 8px 24px rgba(255,201,49,.25)}
+.big.red{background:var(--red);color:#fff;border-color:var(--red)}
+.big.stop{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.seg,.switch{background:var(--sur);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--sur2);color:var(--gold);box-shadow:none}
+.switch input:checked{background:var(--gold)}
+.chipbtn{background:var(--sur2);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.stat b{color:var(--gold);font-size:30px}
+.panel-h h2,.sec-h h2{letter-spacing:.04em}
+.tile{background:var(--sur2);border:1px solid transparent}
+.tile.good{border-color:rgba(61,220,132,.25)}
+.tile.bad{border-color:rgba(255,77,61,.45);background:var(--badbg)}
+.tile .v{font-size:26px}
+.track{background:rgba(255,255,255,.08)}
+.track i{border-color:var(--sur2)}
+.tabs{background:rgba(16,19,24,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabs button{color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--gold)}
+.tabs button[aria-selected=true] svg{filter:drop-shadow(0 0 8px rgba(255,201,49,.55))}
+.pill.full{background:var(--red)}
+.alert{background:var(--red);border-radius:18px;font-size:clamp(22px,5vw,32px)}
+.chip{background:var(--sur2);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--gold);color:#111}
+.badge.none{background:var(--sur2)}
+.tag.base{background:var(--gold)}
+.advc .k i{background:var(--sur2)}
+.advc .k i.y{background:var(--gold)}
+.steps li::before{background:var(--gold);color:#111}
+.membar{background:var(--badbg);color:var(--red);border:1px solid rgba(255,77,61,.4)}
+dialog{background:var(--sur);border:1px solid var(--line)}
+#face circle[r="100"]{filter:drop-shadow(0 10px 30px rgba(0,0,0,.5))}
+/* practice screen: camera first, controls in a thumb-reach dock */
+#live .actions{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:15;background:linear-gradient(transparent,var(--bg) 30%);padding-top:14px;margin-top:6px}
+.prefbox{margin-top:12px;background:var(--sur);border:1px solid var(--line);border-radius:16px;padding:4px 14px}.prefbox summary{min-height:44px;display:flex;align-items:center;color:var(--mute);font-size:14px;cursor:pointer}.prefbox .prefs{margin:0 0 12px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -189,7 +233,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v8.2</button>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v9</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -230,12 +274,13 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 <label class="big" id="bVidL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>錄影分析<input type="file" id="fVid" accept="video/*"></label>
 <button class="big stop" id="bStop" disabled>停止</button>
 </div>
-<div class="prefs">
+<details class="prefbox"><summary>設定：語音、模糊、錄影、靈敏度</summary><div class="prefs">
 <label class="switch"><input type="checkbox" id="cVoice" checked>語音提醒</label><button class="chipbtn" id="bVoiceTest" style="min-height:44px">試聽</button>
 <label class="switch"><input type="checkbox" id="cBlur" checked>背景模糊</label>
 <label class="switch"><input type="checkbox" id="cRec" checked>錄下這回合</label>
 <div class="seg" id="segSens" role="group" aria-label="提醒靈敏度"><button data-v="0.7" aria-pressed="false">嚴格</button><button data-v="1" aria-pressed="true">一般</button><button data-v="1.5" aria-pressed="false">寬鬆</button></div>
 <div class="seg" id="segRate" role="group" aria-label="影片分析速度"><button data-v="0.5" aria-pressed="false">慢速分析</button><button data-v="1" aria-pressed="true">正常速度</button></div>
+</details>
 </div>
 <div class="membar" id="memBar" hidden></div>
 <div class="clipbox" id="clipBoxP"></div>
@@ -311,6 +356,7 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 </ul>
 <div class="sec-h" id="log"><h2>更新紀錄</h2></div>
 <ul class="caveats">
+<li><b class="num">v9</b>・2026/12/17 21:55<br>視覺重新設計：統一深色主題、靶心金當主色，按鈕更大、開始按鈕固定在拇指好按的位置，姿勢卡紅綠更清楚，底部分頁選中會發光。</li>
 <li><b class="num">v8.2</b>・2026/12/15 21:40<br>開網頁就在背景先下載模型，不用等按下按鈕；兩個檔案同時下載。下載完存在手機快取，之後再打開幾秒就好，不用重新下載。</li>
 <li><b class="num">v8.1</b>・2026/12/15 21:25<br>修正 Android 沒聲音：開鏡頭時會先念「語音提醒已開啟」，自動挑手機裡的中文語音；沒有中文語音會告訴你去哪裡裝。新增「試聽」按鈕。</li>
 <li><b class="num">v8</b>・2026/12/15 21:20<br>從根本解決記憶體問題：錄影邊錄邊寫進手機的瀏覽器儲存空間，不放在記憶體裡，錄再久也不會把手機記憶體吃光；網頁當掉或重新整理，影片也還在。畫質稍微降低（每秒 12 張）讓檔案更小，約每分鐘 5 MB。記憶體或儲存空間快不夠時會用紅字和語音說，真的不夠會自動停止錄影。</li>
