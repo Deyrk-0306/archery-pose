@@ -125,7 +125,7 @@ details.log summary{cursor:pointer}
 <main>
 <header>
 <div class="brand"><small>Card Vault · AI Appraisal</small><h1>卡牌<em>鑑價</em></h1></div>
-<div class="hdr-r"><span class="tag" id="ver">v8</span><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
+<div class="hdr-r"><span class="tag" id="ver">v9</span><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
 </header>
 
 <section class="panel" id="setBox" hidden>
@@ -173,13 +173,14 @@ details.log summary{cursor:pointer}
 <section id="resBox" hidden><div id="res"></div></section>
 <details class="log"><summary>紀錄</summary><div id="log"></div></details>
 </main>
-<div class="cam" id="camBox" hidden><div class="hint">卡片攤平、從正上方拍，可以連拍好幾張</div><video id="vid" playsinline muted autoplay></video><div class="flash" id="flash"></div>
+<div class="cam" id="camBox" hidden><div class="hint">卡片攤平、從正上方拍；點畫面可對焦，拍照會用最高解析度</div><video id="vid" playsinline muted autoplay></video><div class="flash" id="flash"></div>
 <div class="bar"><button class="btn btn-ghost" style="color:#fff" onclick="closeCam()">完成</button><button class="snap" onclick="snap()" aria-label="拍"></button><span class="cnt" id="camCnt">0 張</span></div></div>
 <div class="dock" id="dock" hidden><div><div class="t"><small>本批合計（台灣／日本）</small><b id="dockTot">-</b></div><button class="btn btn-gold" onclick="$('sumBox').scrollIntoView({behavior:'smooth'})">看總表</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
 let images=[]; let cards=[];
 const S=JSON.parse(localStorage.getItem('cardprice_set')||'{}');
+{const m=location.hash.match(/key=([^&]+)/);if(m){S.key=decodeURIComponent(m[1]);localStorage.setItem('cardprice_set',JSON.stringify(S));history.replaceState(null,'',location.pathname+location.search)}}// #key=... 只存在這台裝置，不會送到伺服器
 ['key','model','usd','eur','jpy'].forEach(k=>{if(S[k]!=null&&$(k))$(k).value=S[k]});
 if(S.web!=null)$('web').checked=S.web;
 if(!S.key)$('setBox').hidden=false;
@@ -202,12 +203,20 @@ const small=canvasOf(w,0,0,w.width,w.height,1600).toDataURL('image/jpeg',0.85);
 const thumb=canvasOf(w,0,0,w.width,w.height,200).toDataURL('image/jpeg',0.7);
 const work=await toBlob(w,0.9);free(w);return {small,thumb,work}}
 // 網頁內相機：不跳到相機 App，避免 Android 在切換時把分頁砍掉（記憶體不足）
-let stream=null,shots=0;
+let stream=null,shots=0,imgCap=null;
 async function openCam(){if(!navigator.mediaDevices?.getUserMedia){$('cam').click();return}
-try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false});
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false});
+const tr=stream.getVideoTracks()[0];try{const cap=tr.getCapabilities?.()||{};const adv={};if(cap.focusMode?.includes('continuous'))adv.focusMode='continuous';if(cap.width?.max)Object.assign(adv,{});if(Object.keys(adv).length)await tr.applyConstraints({advanced:[adv]})}catch(e){}
+imgCap=('ImageCapture' in window)?new ImageCapture(tr):null;
 $('vid').srcObject=stream;$('camBox').hidden=false;shots=0;$('camCnt').textContent='0 張'}catch(e){log('開相機失敗，改用系統相機：'+e.message);$('cam').click()}}
+$('vid').addEventListener('click',async e=>{const tr=stream?.getVideoTracks()[0];if(!tr)return;const r=e.target.getBoundingClientRect();
+try{await tr.applyConstraints({advanced:[{pointsOfInterest:[{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}],focusMode:'single-shot'}]});log('已對焦')}catch(err){}
+try{setTimeout(()=>tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{}),1500)}catch(err){}});
 function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('camBox').hidden=true}
-async function snap(){const v=$('vid');if(!v.videoWidth)return;const cv=canvasOf(v,0,0,v.videoWidth,v.videoHeight,2400);const b=await toBlob(cv,0.9);free(cv);
+async function snap(){const v=$('vid');if(!v.videoWidth)return;$('flash').style.opacity=.4;let b=null;
+if(imgCap){try{let pc={};try{const c=await imgCap.getPhotoCapabilities();if(c.imageWidth?.max)pc={imageWidth:c.imageWidth.max,imageHeight:c.imageHeight.max}}catch(e){}
+b=await imgCap.takePhoto(pc)}catch(e){log('全解析度拍照失敗，改擷取畫面：'+e.message)}}// takePhoto 會自動對焦並用感光元件原始解析度
+if(!b){const cv=canvasOf(v,0,0,v.videoWidth,v.videoHeight,2400);b=await toBlob(cv,0.92);free(cv)}
 $('flash').style.opacity=.8;setTimeout(()=>$('flash').style.opacity=0,80);shots++;$('camCnt').textContent=shots+' 張';await addFiles([b])}
 async function addFiles(fl){$('go').disabled=true;for(const f of fl){try{const d=await prep(f);images.push(d);const im=document.createElement('img');im.src=d.thumb;$('thumbs').appendChild(im)}catch(e){log('讀照片失敗：'+e.message)}}$('go').disabled=!images.length}
 $('cam').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('pick').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
