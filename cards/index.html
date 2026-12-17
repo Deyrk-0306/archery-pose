@@ -28,7 +28,7 @@ details summary{cursor:pointer;color:var(--mut)}
 </style>
 </head>
 <body>
-<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v4</span></header>
+<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v5</span></header>
 <main>
 <details class="box" id="setBox">
 <summary>⚙️ 設定（第一次使用請填 Gemini API key）</summary>
@@ -114,7 +114,7 @@ async function crops(file,bx){const bm=await createImageBitmap(file,{imageOrient
 for(const b of bx){const [y0,x0,y1,x1]=b.box_2d,p=.03;const sx=Math.max(0,(x0/1000-p)*W),sy=Math.max(0,(y0/1000-p)*H),sw=Math.min(W,(x1/1000+p)*W)-sx,sh=Math.min(H,(y1/1000+p)*H)-sy;
 if(sw<20||sh<20)continue;const s=Math.min(1,1200/Math.max(sw,sh));const cv=document.createElement('canvas');cv.width=Math.round(sw*s);cv.height=Math.round(sh*s);
 cv.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,cv.width,cv.height);out.push(cv.toDataURL('image/jpeg',0.88))}return out}
-async function recognize(dataUrl,single){const txt=await gemini({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:dataUrl.split(',')[1]}},{text:RECOG_PROMPT+(single?'\n這張照片只有一張卡，請仔細讀卡名與卡號（如 XXXX-JPxxx、025/165），讀不清楚的字不要自己補，降低 confidence。':'')}]}],
+async function recognize(dataUrl,single){const txt=await gemini({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:dataUrl.split(',')[1]}},{text:RECOG_PROMPT+(single?'\n這張照片只有一張卡，請仔細讀卡名與卡號（如 XXXX-JPxxx、025/165），卡號要逐字照抄卡面印的（就算跟你記得的收錄不同也以卡面為準），讀不清楚的字不要自己補，降低 confidence。':'')}]}],
 generationConfig:{responseMimeType:'application/json',responseSchema:RECOG_SCHEMA,temperature:0.1}},$('model').value);return JSON.parse(txt).cards||[]}
 
 async function pokemonPrice(c){if(c.region!=='EN')return null;const num=(c.card_number||'').split('/')[0].replace(/^0+/,'');
