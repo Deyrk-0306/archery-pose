@@ -28,7 +28,7 @@ details summary{cursor:pointer;color:var(--mut)}
 </style>
 </head>
 <body>
-<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v1</span></header>
+<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v2</span></header>
 <main>
 <details class="box" id="setBox">
 <summary>⚙️ 設定（第一次使用請填 Gemini API key）</summary>
@@ -44,6 +44,7 @@ details summary{cursor:pointer;color:var(--mut)}
 <div><label>1 歐元 = ? 台幣</label><input type="number" id="eur" value="34" step="0.1"></div>
 <div><label>100 日圓 = ? 台幣</label><input type="number" id="jpy" value="21" step="0.1"></div>
 </div>
+<div class="mut" id="fxInfo">匯率：讀取中…（自動用即時匯率，抓不到才用下面的數字）</div>
 <label><input type="checkbox" id="web" checked> 用 Google 搜尋估價（球員卡、日版、台灣行情需要；會多一次呼叫）</label>
 <button class="sec" onclick="saveSet()">儲存設定</button> <button class="sec" onclick="loadFx()">自動抓匯率</button>
 </details>
@@ -79,8 +80,11 @@ if(S.web!=null)$('web').checked=S.web;
 if(!S.key)$('setBox').open=true;
 function saveSet(){['key','model','usd','eur','jpy'].forEach(k=>S[k]=$(k).value);S.web=$('web').checked;localStorage.setItem('cardprice_set',JSON.stringify(S));log('設定已儲存')}
 function log(m){$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+$('log').textContent}
-async function loadFx(){try{const r=await fetch('https://open.er-api.com/v6/latest/TWD');const j=await r.json();
-$('usd').value=(1/j.rates.USD).toFixed(2);$('eur').value=(1/j.rates.EUR).toFixed(2);$('jpy').value=(100/j.rates.JPY).toFixed(2);saveSet();log('匯率已更新')}catch(e){log('抓匯率失敗：'+e.message)}}
+async function loadFx(){try{const r=await fetch('https://open.er-api.com/v6/latest/TWD',{cache:'no-store'});const j=await r.json();if(j.result!=='success')throw new Error(j['error-type']||'失敗');
+$('usd').value=(1/j.rates.USD).toFixed(3);$('eur').value=(1/j.rates.EUR).toFixed(3);$('jpy').value=(100/j.rates.JPY).toFixed(3);saveSet();
+$('fxInfo').textContent=`即時匯率（${new Date(j.time_last_update_unix*1000).toLocaleString()} 更新）：1 美元 = ${$('usd').value}、1 歐元 = ${$('eur').value}、100 日圓 = ${$('jpy').value} 台幣`;log('匯率已更新');if(cards.length)render()}
+catch(e){$('fxInfo').textContent='抓不到即時匯率，暫用下面手動數字';log('抓匯率失敗：'+e.message)}}
+loadFx();
 
 function resize(file){return new Promise((ok,bad)=>{const img=new Image();img.onload=()=>{const M=1600;let{width:w,height:h}=img;const s=Math.min(1,M/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
 const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);ok(cv.toDataURL('image/jpeg',0.85))};img.onerror=bad;img.src=URL.createObjectURL(file)})}
@@ -161,7 +165,7 @@ ${c.api?.match?`<div class="meta">資料庫對到：${esc(c.api.match)}</div>`:'
 function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
 function sum(){let a=0,b=0;cards.forEach(c=>{if(c.sel===false)return;a+=usTwd(c)||0;b+=twTwd(c)||0});$('totUS').textContent=twd(a);$('totTW').textContent=b?twd(b):'-'}
 
-async function run(){saveSet();$('go').disabled=true;$('go').textContent='辨識中…';cards=[];
+async function run(){saveSet();loadFx();$('go').disabled=true;$('go').textContent='辨識中…';cards=[];
 try{for(const im of images){const cs=await recognize(im);cs.forEach(c=>c.loading=true);cards.push(...cs);render()}
 log(`辨識到 ${cards.length} 張`);$('go').textContent='查價中…';
 await Promise.all(cards.map(async c=>{try{if(c.category==='pokemon')c.api=await pokemonPrice(c);else if(c.category==='yugioh')c.api=await ygoPrice(c)}catch(e){log('資料庫查價失敗：'+e.message)}}));render();
