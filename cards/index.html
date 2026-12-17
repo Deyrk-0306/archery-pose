@@ -28,7 +28,7 @@ details summary{cursor:pointer;color:var(--mut)}
 </style>
 </head>
 <body>
-<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v2</span></header>
+<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v3</span></header>
 <main>
 <details class="box" id="setBox">
 <summary>⚙️ 設定（第一次使用請填 Gemini API key）</summary>
@@ -40,13 +40,10 @@ details summary{cursor:pointer;color:var(--mut)}
 <option value="gemini-3.5-flash">gemini-3.5-flash（較準）</option>
 <option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option>
 </select></div>
-<div><label>1 美元 = ? 台幣</label><input type="number" id="usd" value="32" step="0.1"></div>
-<div><label>1 歐元 = ? 台幣</label><input type="number" id="eur" value="34" step="0.1"></div>
-<div><label>100 日圓 = ? 台幣</label><input type="number" id="jpy" value="21" step="0.1"></div>
+<input type="hidden" id="usd" value="32"><input type="hidden" id="eur" value="34"><input type="hidden" id="jpy" value="21">
 </div>
-<div class="mut" id="fxInfo">匯率：讀取中…（自動用即時匯率，抓不到才用下面的數字）</div>
 <label><input type="checkbox" id="web" checked> 用 Google 搜尋估價（球員卡、日版、台灣行情需要；會多一次呼叫）</label>
-<button class="sec" onclick="saveSet()">儲存設定</button> <button class="sec" onclick="loadFx()">自動抓匯率</button>
+<button class="sec" onclick="saveSet()">儲存設定</button>
 </details>
 
 <div class="box">
@@ -64,6 +61,7 @@ details summary{cursor:pointer;color:var(--mut)}
 <div><div class="mut">美國行情合計（換台幣）</div><div class="tot" id="totUS">-</div></div>
 <div><div class="mut">台灣／日本行情合計</div><div class="tot" id="totTW">-</div></div>
 </div>
+<div class="mut" id="fxInfo">匯率讀取中…</div>
 <div class="mut">只算有勾選、有價格的卡。價格是參考值，賣之前請點連結看實際成交。</div>
 <div style="margin-top:8px"><button class="sec" onclick="exportCsv()">匯出 CSV（賣卡清單）</button></div>
 </div>
@@ -75,7 +73,7 @@ details summary{cursor:pointer;color:var(--mut)}
 const $=id=>document.getElementById(id);
 let images=[]; let cards=[];
 const S=JSON.parse(localStorage.getItem('cardprice_set')||'{}');
-['key','model','usd','eur','jpy'].forEach(k=>{if(S[k]!=null)$(k).value=S[k]});
+['key','model','usd','eur','jpy'].forEach(k=>{if(S[k]!=null&&$(k))$(k).value=S[k]});
 if(S.web!=null)$('web').checked=S.web;
 if(!S.key)$('setBox').open=true;
 function saveSet(){['key','model','usd','eur','jpy'].forEach(k=>S[k]=$(k).value);S.web=$('web').checked;localStorage.setItem('cardprice_set',JSON.stringify(S));log('設定已儲存')}
@@ -83,7 +81,7 @@ function log(m){$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+
 async function loadFx(){try{const r=await fetch('https://open.er-api.com/v6/latest/TWD',{cache:'no-store'});const j=await r.json();if(j.result!=='success')throw new Error(j['error-type']||'失敗');
 $('usd').value=(1/j.rates.USD).toFixed(3);$('eur').value=(1/j.rates.EUR).toFixed(3);$('jpy').value=(100/j.rates.JPY).toFixed(3);saveSet();
 $('fxInfo').textContent=`即時匯率（${new Date(j.time_last_update_unix*1000).toLocaleString()} 更新）：1 美元 = ${$('usd').value}、1 歐元 = ${$('eur').value}、100 日圓 = ${$('jpy').value} 台幣`;log('匯率已更新');if(cards.length)render()}
-catch(e){$('fxInfo').textContent='抓不到即時匯率，暫用下面手動數字';log('抓匯率失敗：'+e.message)}}
+catch(e){$('fxInfo').textContent='暫時抓不到即時匯率，先用上次的匯率';log('抓匯率失敗：'+e.message)}}
 loadFx();
 
 function resize(file){return new Promise((ok,bad)=>{const img=new Image();img.onload=()=>{const M=1600;let{width:w,height:h}=img;const s=Math.min(1,M/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
