@@ -135,7 +135,7 @@ const prompt=`用 Google 搜尋下列每張卡最近的行情（優先實際成�
 ${items}`;
 const txt=await gemini({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.1}},'gemini-3.5-flash');
 const m=txt.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]).prices||[]:[]}
-function applyWeb(c,p){c.web=p;if(p.name&&p.name!==c.name){c.name_ocr=c.name;c.name=p.name;c.name_zh=""}c.ver=Math.min(Math.max(0,p.guess??0),Math.max(0,(p.versions||[]).length-1))}
+function applyWeb(c,p){c.web=p;c.ver=Math.min(Math.max(0,p.guess??0),Math.max(0,(p.versions||[]).length-1))}
 function sel(c){const v=c.web?.versions;return v&&v.length?v[c.ver||0]:c.web}
 async function reprice(i,num){const c=cards[i];if(num!=null)c.card_number=num.trim();c.loading=true;c.web=null;render();
 try{const ps=await webPrices([c]);if(ps[0])applyWeb(c,ps[0])}catch(e){log('重新查價失敗：'+e.message)}c.loading=false;render()}
@@ -171,7 +171,7 @@ ${c.thumb?`<img src="${c.thumb}" style="grid-column:2;max-height:110px;border-ra
 <div class="meta">${CAT[c.category]||c.category} · ${c.region}${c.league?' · '+esc(c.league):''}${c.team?' · '+esc(c.team):''} · ${esc([c.year,c.set_name,c.rarity,c.variant,c.graded].filter(Boolean).join(' · '))}${c.condition?' · 品相：'+esc(c.condition):''}</div>
 <div class="meta">卡號：<input type="text" value="${esc(c.card_number||'')}" style="width:150px;padding:4px;display:inline-block" onchange="reprice(${i},this.value)"> <span class="mut">讀錯了就直接改，會自動重查</span>
 ${(c.web?.alt_numbers||[]).filter(x=>x&&x!==c.card_number).slice(0,4).map(x=>`<button class="sec" style="padding:3px 8px;font-size:12px;margin:2px" onclick="reprice(${i},'${esc(x).replace(/'/g,'')}')">${esc(x)}</button>`).join('')}</div>
-${c.api?.match?`<div class="meta">資料庫對到：${esc(c.api.match)}</div>`:''}
+${c.web?.name&&c.web.name!==c.name?`<div class="meta warn">搜尋對到的是：${esc(c.web.name)}（卡號可能讀錯，請核對）</div>`:""}${c.api?.match?`<div class="meta">資料庫對到：${esc(c.api.match)}</div>`:''}
 <div class="prices">${P.join('')}</div>${c.web?.note?`<div class="meta">${esc(c.web.note)}</div>`:''}
 <div class="links">${links(c)}</div></div></div>`}).join('');sum()}
 function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
