@@ -2,80 +2,187 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a0f">
 <title>卡牌鑑價</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f1115;--card:#1a1d24;--line:#2a2f3a;--fg:#e8eaed;--mut:#9aa0a6;--acc:#4f8cff;--ok:#3ecf8e;--warn:#f5a524}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--fg);font-size:15px}
-header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
-header h1{font-size:18px;margin:0;flex:1}.tag{font-size:11px;color:var(--mut)}
-main{max-width:900px;margin:0 auto;padding:12px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
-button,.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:15px;cursor:pointer}
-button.sec{background:#2a2f3a}button:disabled{opacity:.5}
-input[type=text],input[type=password],input[type=number],select{background:#0f1115;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;width:100%}
-label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
-.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.thumbs img{height:70px;border-radius:6px}
-.c{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:24px 1fr;gap:8px}
-.c:first-child{border-top:0}.nm{font-weight:600}.meta{color:var(--mut);font-size:13px}
-.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:6px}
-.p{background:#0f1115;border-radius:8px;padding:6px 8px}.p b{display:block;font-size:16px}.p span{font-size:11px;color:var(--mut)}
-.links a{color:var(--acc);font-size:13px;margin-right:10px;text-decoration:none;display:inline-block;margin-top:4px}
-.tot{font-size:20px;font-weight:700}.mut{color:var(--mut);font-size:13px}.warn{color:var(--warn)}
-details summary{cursor:pointer;color:var(--mut)}
-#log{white-space:pre-wrap;font-size:12px;color:var(--mut);max-height:120px;overflow:auto}
+:root{--ink:#0b0a0f;--ink2:#14121b;--ink3:#1d1a26;--line:#2b2735;--fg:#efeae0;--mut:#8e8799;--gold:#e2b75c;--gold2:#f6dc9b;--ivory:#f4efe4;--ivory2:#e6dfcf;--rust:#b23a2a;--warn:#f0a43a;
+--holo:conic-gradient(from var(--a,0deg),#ff7ab6,#ffd36e,#7dffb2,#6ec8ff,#b48cff,#ff7ab6);
+--serif:"Noto Serif TC",serif;--sans:"Noto Sans TC",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--ink)}
+body{margin:0;font-family:var(--sans);color:var(--fg);font-size:15px;line-height:1.55;min-height:100vh;
+background:radial-gradient(1200px 600px at 85% -10%,rgba(226,183,92,.13),transparent 60%),radial-gradient(900px 500px at -10% 30%,rgba(110,200,255,.07),transparent 60%),var(--ink);padding-bottom:120px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+main{max-width:760px;margin:0 auto;padding:0 18px}
+header{display:flex;align-items:flex-end;justify-content:space-between;padding:28px 0 18px}
+.brand small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.32em;color:var(--gold);text-transform:uppercase;margin-bottom:6px}
+.brand h1{font-family:var(--serif);font-weight:900;font-size:34px;letter-spacing:.04em;margin:0;line-height:1}
+.brand h1 em{font-style:normal;background:linear-gradient(100deg,var(--gold2),var(--gold) 40%,#a7792a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.tag{font-family:var(--mono);font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:3px 9px}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--ink2);color:var(--fg);display:grid;place-items:center;cursor:pointer;font-size:18px;transition:.2s}
+.icon-btn:hover{border-color:var(--gold)}
+.panel{background:linear-gradient(180deg,var(--ink2),rgba(20,18,27,.7));border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+#setBox[hidden]{display:none}
+.panel h2{font-family:var(--serif);font-size:18px;margin:0 0 4px}
+label.f{display:block;font-size:12px;letter-spacing:.08em;color:var(--mut);margin:14px 0 6px}
+input[type=text],input[type=password],select{background:var(--ink);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;width:100%;font-family:var(--sans);outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:var(--gold)}
+a{color:var(--gold)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--mut);margin:14px 0}
+.check input{accent-color:var(--gold);width:18px;height:18px;margin-top:2px}
+button{font-family:var(--sans);cursor:pointer;border:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px 18px;font-size:15px;font-weight:700;transition:transform .15s,box-shadow .2s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn-gold{color:#1b1406;background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 24px -8px rgba(226,183,92,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn-ghost{color:var(--fg);background:transparent;border:1px solid var(--line)}
+.btn:disabled{opacity:.35;pointer-events:none}
+/* capture */
+.capture{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.shutter{color:var(--fg);background:none;border:0;padding:0;position:relative;width:118px;height:118px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.shutter::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--holo);animation:spin 6s linear infinite;filter:saturate(1.2)}
+.shutter::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a2533,var(--ink) 70%)}
+.shutter span{position:relative;z-index:1;text-align:center;font-weight:700;font-size:14px;letter-spacing:.06em}
+.shutter span b{display:block;font-size:30px;line-height:1.1}
+@keyframes spin{to{--a:360deg}}
+.cap-r h2{font-family:var(--serif);font-size:22px;margin:0 0 6px;line-height:1.3}
+.cap-r p{margin:0 0 14px;color:var(--mut);font-size:13.5px}
+.chips-games{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.chips-games span{font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--mut)}
+.thumbs{display:flex;gap:10px;overflow-x:auto;margin-top:18px;padding-bottom:4px}
+.thumbs:empty{display:none}
+.thumbs img{height:76px;border-radius:10px;border:1px solid var(--line);animation:rise .35s both}
+.actions{display:flex;gap:10px;margin-top:16px}
+.actions .btn-gold{flex:1}
+/* summary */
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{border-radius:16px;padding:14px 16px;background:var(--ink);border:1px solid var(--line)}
+.stat small{display:block;font-size:11.5px;letter-spacing:.08em;color:var(--mut)}
+.tot{font-family:var(--mono);font-weight:700;font-size:26px;letter-spacing:-.02em;margin-top:4px}
+.stat.hl{border-color:transparent;background:linear-gradient(var(--ink),var(--ink)) padding-box,var(--holo) border-box;border:1.5px solid transparent;animation:spin 8s linear infinite}
+.fine{font-size:12px;color:var(--mut);margin-top:10px}
+/* slab */
+#res{display:grid;gap:18px}
+.slab{position:relative;border-radius:20px;padding:10px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.09);box-shadow:0 20px 40px -24px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08);animation:rise .45s both}
+.slab.off{opacity:.45}
+.label{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;background:linear-gradient(180deg,var(--ivory),var(--ivory2));color:#1d1a16;border-radius:12px;padding:12px 14px;position:relative;overflow:hidden}
+.label::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);transform:translateX(-100%);animation:sheen 5s ease-in-out infinite}
+@keyframes sheen{0%,70%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.label .nm{font-family:var(--serif);font-weight:900;font-size:17px;line-height:1.3}
+.label .sub{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:#6b6256;margin-top:2px}
+.label .grade{text-align:right}
+.label .grade small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--rust)}
+.label .grade b{font-family:var(--mono);font-size:22px;letter-spacing:-.02em}
+.selbox{position:absolute;top:16px;right:16px;z-index:2}
+.body{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:14px 6px 6px}
+.body img{width:96px;border-radius:8px;box-shadow:0 8px 20px -10px #000}
+.meta{color:var(--mut);font-size:12.5px}
+.warn{color:var(--warn)}
+.numrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.numrow input{width:150px;padding:6px 10px;font-family:var(--mono);font-size:13px;border-radius:9px}
+.chip{border-radius:99px;padding:5px 11px;font-size:12.5px;background:var(--ink);color:var(--fg);border:1px solid var(--line);font-family:var(--sans);transition:.15s}
+.chip b{font-family:var(--mono);font-weight:500;color:var(--gold2);margin-left:4px}
+.chip.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1b1406;border-color:transparent}
+.chip.on b{color:#1b1406}
+.vers{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.p{background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.p span{display:block;font-size:10.5px;letter-spacing:.06em;color:var(--mut)}
+.p b{font-family:var(--mono);font-size:16px}
+.vers-wrap .mut{font-size:11.5px;color:var(--mut);letter-spacing:.06em}
+.links{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px}
+.links a{font-size:12.5px;text-decoration:none;border-bottom:1px dashed rgba(226,183,92,.4)}
+.note{font-size:12px;color:var(--mut);margin-top:6px;font-style:italic}
+.loading .label .grade b{background:var(--holo);-webkit-background-clip:text;background-clip:text;color:transparent;animation:spin 2s linear infinite}
+details.log{color:var(--mut);font-size:12px;margin:24px 0}
+details.log summary{cursor:pointer}
+#log{white-space:pre-wrap;font-family:var(--mono);font-size:11px;max-height:140px;overflow:auto}
+/* dock */
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(11,10,15,.92) 30%);backdrop-filter:blur(8px);display:flex;justify-content:center;z-index:5}
+.dock>div{max-width:760px;width:100%;display:flex;gap:10px;align-items:center;justify-content:space-between;background:rgba(29,26,38,.85);border:1px solid var(--line);border-radius:18px;padding:10px 12px 10px 16px}
+.dock .t small{font-size:10.5px;color:var(--mut);letter-spacing:.08em;display:block}
+.dock .t b{font-family:var(--mono);font-size:20px}
+.dock[hidden]{display:none}
+@media (max-width:520px){.capture{grid-template-columns:1fr;justify-items:center;text-align:center}.chips-games{justify-content:center}.brand h1{font-size:28px}.body{grid-template-columns:72px 1fr}.body img{width:72px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.cam{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+.cam[hidden]{display:none}
+.cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.cam .bar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px calc(18px + env(safe-area-inset-bottom));background:#000}
+.cam .snap{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:radial-gradient(circle,#fff 58%,transparent 60%);cursor:pointer;transition:transform .1s}
+.cam .snap:active{transform:scale(.9)}
+.cam .cnt{font-family:var(--mono);color:var(--gold2);min-width:70px}
+.cam .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.cam .hint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 4px #000}
 </style>
 </head>
 <body>
-<header><h1>🃏 卡牌鑑價</h1><span class="tag" id="ver">v7</span></header>
 <main>
-<details class="box" id="setBox">
-<summary>⚙️ 設定（第一次使用請填 Gemini API key）</summary>
-<label>Gemini API key（只存在這台裝置，<a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--acc)">免費申請</a>）</label>
-<input type="password" id="key" placeholder="AIza...">
-<div class="row">
-<div><label>辨識模型</label><select id="model">
+<header>
+<div class="brand"><small>Card Vault · AI Appraisal</small><h1>卡牌<em>鑑價</em></h1></div>
+<div class="hdr-r"><span class="tag" id="ver">v8</span><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
+</header>
+
+<section class="panel" id="setBox" hidden>
+<h2>設定</h2><div class="meta">只需要第一次填，存在這台裝置上。</div>
+<label class="f">GEMINI API KEY　<a href="https://aistudio.google.com/apikey" target="_blank">免費申請 ↗</a></label>
+<input type="password" id="key" placeholder="AIza…">
+<label class="f">辨識模型</label>
+<select id="model">
 <option value="gemini-3.5-flash">gemini-3.5-flash（建議，準）</option>
 <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最省，閃卡容易認錯）</option>
 <option value="gemini-flash-lite-latest">gemini-flash-lite-latest</option>
-</select></div>
+</select>
 <input type="hidden" id="usd" value="32"><input type="hidden" id="eur" value="34"><input type="hidden" id="jpy" value="21">
-</div>
-<label><input type="checkbox" id="web" checked> 用 Google 搜尋估價（球員卡、日版、台灣行情需要；會多一次呼叫）</label>
-<button class="sec" onclick="saveSet()">儲存設定</button>
-</details>
+<label class="check"><input type="checkbox" id="web" checked><span>用 Google 搜尋估價（球員卡、日版、台灣行情需要）</span></label>
+<button class="btn btn-ghost" onclick="saveSet();$('setBox').hidden=true">儲存</button>
+</section>
 
-<div class="box">
-<div class="row">
-<label class="btn" style="text-align:center;margin:0">📷 拍照<input type="file" id="cam" accept="image/*" capture="environment" hidden multiple></label>
-<label class="btn" style="text-align:center;margin:0;background:#2a2f3a">🖼️ 選照片<input type="file" id="pick" accept="image/*" hidden multiple></label>
+<section class="panel">
+<div class="capture">
+<button class="shutter" onclick="openCam()" aria-label="拍照"><span><b>◉</b>拍照</span></button><input type="file" id="cam" accept="image/*" capture="environment" hidden multiple>
+<div class="cap-r">
+<h2>把卡攤平，拍一張就好。</h2>
+<p>一張照片可以放好幾張卡，AI 會逐張辨識、查美國／台灣／日本行情並換成台幣。</p>
+<div class="chips-games"><span>遊戲王</span><span>寶可夢</span><span>棒球 中職/MLB</span><span>籃球</span><span>F1</span></div>
 </div>
-<div class="mut" style="margin-top:6px">一張照片可放多張卡（攤平、正面、光線均勻效果最好）。支援遊戲王、寶可夢、棒球（中職/MLB）、籃球、F1 等。</div>
+</div>
 <div class="thumbs" id="thumbs"></div>
-<div style="margin-top:10px"><button id="go" onclick="run()" disabled>開始鑑價</button> <button class="sec" onclick="clearAll()">清除</button></div>
+<div class="actions">
+<label class="btn btn-ghost">從相簿選<input type="file" id="pick" accept="image/*" hidden multiple></label>
+<button class="btn btn-gold" id="go" onclick="run()" disabled>開始鑑價</button>
+<button class="btn btn-ghost" onclick="clearAll()" aria-label="清除">清除</button>
 </div>
+</section>
 
-<div class="box" id="sumBox" hidden>
-<div class="row" style="align-items:center">
-<div><div class="mut">美國行情合計（換台幣）</div><div class="tot" id="totUS">-</div></div>
-<div><div class="mut">台灣／日本行情合計</div><div class="tot" id="totTW">-</div></div>
+<section class="panel" id="sumBox" hidden>
+<div class="sum">
+<div class="stat"><small>美國行情 · 換台幣</small><div class="tot" id="totUS">-</div></div>
+<div class="stat hl"><small>台灣／日本行情</small><div class="tot" id="totTW">-</div></div>
 </div>
-<div class="mut" id="fxInfo">匯率讀取中…</div>
-<div class="mut">只算有勾選、有價格的卡。價格是參考值，賣之前請點連結看實際成交。</div>
-<div style="margin-top:8px"><button class="sec" onclick="exportCsv()">匯出 CSV（賣卡清單）</button></div>
-</div>
+<div class="fine" id="fxInfo">匯率讀取中…</div>
+<div class="fine">只算有勾選、有價格的卡。價格為參考值，賣之前請點連結看實際成交。</div>
+<div class="actions"><button class="btn btn-ghost" onclick="exportCsv()">匯出 CSV 賣卡清單</button></div>
+</section>
 
-<div class="box" id="resBox" hidden><div id="res"></div></div>
-<div class="box"><details><summary>紀錄</summary><div id="log"></div></details></div>
+<section id="resBox" hidden><div id="res"></div></section>
+<details class="log"><summary>紀錄</summary><div id="log"></div></details>
 </main>
+<div class="cam" id="camBox" hidden><div class="hint">卡片攤平、從正上方拍，可以連拍好幾張</div><video id="vid" playsinline muted autoplay></video><div class="flash" id="flash"></div>
+<div class="bar"><button class="btn btn-ghost" style="color:#fff" onclick="closeCam()">完成</button><button class="snap" onclick="snap()" aria-label="拍"></button><span class="cnt" id="camCnt">0 張</span></div></div>
+<div class="dock" id="dock" hidden><div><div class="t"><small>本批合計（台灣／日本）</small><b id="dockTot">-</b></div><button class="btn btn-gold" onclick="$('sumBox').scrollIntoView({behavior:'smooth'})">看總表</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
 let images=[]; let cards=[];
 const S=JSON.parse(localStorage.getItem('cardprice_set')||'{}');
 ['key','model','usd','eur','jpy'].forEach(k=>{if(S[k]!=null&&$(k))$(k).value=S[k]});
 if(S.web!=null)$('web').checked=S.web;
-if(!S.key)$('setBox').open=true;
+if(!S.key)$('setBox').hidden=false;
 function saveSet(){['key','model','usd','eur','jpy'].forEach(k=>S[k]=$(k).value);S.web=$('web').checked;localStorage.setItem('cardprice_set',JSON.stringify(S));log('設定已儲存')}
 function log(m){$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+$('log').textContent}
 async function loadFx(){try{const r=await fetch('https://open.er-api.com/v6/latest/TWD',{cache:'no-store'});const j=await r.json();if(j.result!=='success')throw new Error(j['error-type']||'失敗');
@@ -94,9 +201,17 @@ const w=canvasOf(bm,0,0,bm.width,bm.height,2400);bm.close();
 const small=canvasOf(w,0,0,w.width,w.height,1600).toDataURL('image/jpeg',0.85);
 const thumb=canvasOf(w,0,0,w.width,w.height,200).toDataURL('image/jpeg',0.7);
 const work=await toBlob(w,0.9);free(w);return {small,thumb,work}}
+// 網頁內相機：不跳到相機 App，避免 Android 在切換時把分頁砍掉（記憶體不足）
+let stream=null,shots=0;
+async function openCam(){if(!navigator.mediaDevices?.getUserMedia){$('cam').click();return}
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}},audio:false});
+$('vid').srcObject=stream;$('camBox').hidden=false;shots=0;$('camCnt').textContent='0 張'}catch(e){log('開相機失敗，改用系統相機：'+e.message);$('cam').click()}}
+function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('camBox').hidden=true}
+async function snap(){const v=$('vid');if(!v.videoWidth)return;const cv=canvasOf(v,0,0,v.videoWidth,v.videoHeight,2400);const b=await toBlob(cv,0.9);free(cv);
+$('flash').style.opacity=.8;setTimeout(()=>$('flash').style.opacity=0,80);shots++;$('camCnt').textContent=shots+' 張';await addFiles([b])}
 async function addFiles(fl){$('go').disabled=true;for(const f of fl){try{const d=await prep(f);images.push(d);const im=document.createElement('img');im.src=d.thumb;$('thumbs').appendChild(im)}catch(e){log('讀照片失敗：'+e.message)}}$('go').disabled=!images.length}
 $('cam').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('pick').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
-function clearAll(){images=[];cards=[];$('thumbs').innerHTML='';$('res').innerHTML='';$('resBox').hidden=$('sumBox').hidden=true;$('go').disabled=true}
+function clearAll(){images=[];cards=[];$('thumbs').innerHTML='';$('res').innerHTML='';$('resBox').hidden=$('sumBox').hidden=$('dock').hidden=true;$('go').disabled=true}
 
 async function gemini(body,model){const key=$('key').value.trim();if(!key)throw new Error('請先在設定填 Gemini API key');
 const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
@@ -165,25 +280,31 @@ const twd=n=>n==null?'-':'NT$'+Math.round(n).toLocaleString();
 function usTwd(c){const f=fx(),w=sel(c);if(w?.us_usd)return w.us_usd*f.usd;if(c.api?.usd)return c.api.usd*f.usd;if(c.api?.eur)return c.api.eur*f.eur;return null}
 function twTwd(c){const f=fx(),w=sel(c);if(w?.tw_twd)return w.tw_twd;if(w?.jp_jpy)return w.jp_jpy*f.jpy;return null}
 
-function render(){$('resBox').hidden=$('sumBox').hidden=!cards.length;
+function render(){$('resBox').hidden=$('sumBox').hidden=$('dock').hidden=!cards.length;
 $('res').innerHTML=cards.map((c,i)=>{const f=fx();const P=[];
-if(c.api)P.push(`<div class="p"><span>${c.api.src}</span><b>${c.api.usd!=null?'US$'+c.api.usd.toFixed(2):'-'}</b><span>≈ ${twd(c.api.usd!=null?c.api.usd*f.usd:null)}${c.api.eur?` · Cardmarket €${c.api.eur.toFixed(2)}`:''}</span></div>`);
-const w=sel(c);if(c.web?.versions?.length)P.unshift(`<div style="grid-column:1/-1"><span class="mut">選你手上的版本：</span>${c.web.versions.map((v,k)=>`<button class="${k===(c.ver||0)?'':'sec'}" style="padding:4px 10px;margin:2px;font-size:13px" onclick="cards[${i}].ver=${k};render()">${esc(v.rarity)} ${twd(v.tw_twd??(v.jp_jpy!=null?v.jp_jpy*f.jpy:(v.us_usd!=null?v.us_usd*f.usd:null)))}</button>`).join('')}</div>`);
-if(w){if(w.us_usd!=null)P.push(`<div class="p"><span>美國成交（網路估）</span><b>US$${w.us_usd}</b><span>≈ ${twd(w.us_usd*f.usd)}</span></div>`);
-if(w.tw_twd!=null)P.push(`<div class="p"><span>台灣行情（網路估）</span><b>${twd(w.tw_twd)}</b></div>`);
-if(w.jp_jpy!=null)P.push(`<div class="p"><span>日本行情（網路估）</span><b>¥${w.jp_jpy.toLocaleString()}</b><span>≈ ${twd(w.jp_jpy*f.jpy)}</span></div>`)}
-if(!P.length)P.push(`<div class="p"><span>${c.loading?'查價中…':'沒找到價格，請點下面連結'}</span><b>-</b></div>`);
-const lowConf=(c.confidence??1)<0.6?' <span class="warn">（辨識信心低，請核對）</span>':'';
-return `<div class="c"><input type="checkbox" ${c.sel!==false?'checked':''} onchange="cards[${i}].sel=this.checked;sum()">
-${c.thumb?`<img src="${c.thumb}" style="grid-column:2;max-height:110px;border-radius:6px">`:""}<div style="grid-column:2"><div class="nm">${esc(c.name_zh&&c.name_zh!==c.name?c.name_zh+'｜'+c.name:c.name)}${lowConf}</div>
-<div class="meta">${CAT[c.category]||c.category} · ${c.region}${c.league?' · '+esc(c.league):''}${c.team?' · '+esc(c.team):''} · ${esc([c.year,c.set_name,c.rarity,c.variant,c.graded].filter(Boolean).join(' · '))}${c.condition?' · 品相：'+esc(c.condition):''}</div>
-<div class="meta">卡號：<input type="text" value="${esc(c.card_number||'')}" style="width:150px;padding:4px;display:inline-block" onchange="reprice(${i},this.value)"> <span class="mut">讀錯了就直接改，會自動重查</span>
-${(c.web?.alt_numbers||[]).filter(x=>x&&x!==c.card_number).slice(0,4).map(x=>`<button class="sec" style="padding:3px 8px;font-size:12px;margin:2px" onclick="reprice(${i},'${esc(x).replace(/'/g,'')}')">${esc(x)}</button>`).join('')}</div>
-${c.web?.name&&c.web.name!==c.name?`<div class="meta warn">搜尋對到的是：${esc(c.web.name)}（卡號可能讀錯，請核對）</div>`:""}${c.api?.match?`<div class="meta">資料庫對到：${esc(c.api.match)}</div>`:''}
-<div class="prices">${P.join('')}</div>${c.web?.note?`<div class="meta">${esc(c.web.note)}</div>`:''}
-<div class="links">${links(c)}</div></div></div>`}).join('');sum()}
+if(c.api)P.push(`<div class="p"><span>${esc(c.api.src)}</span><b>${c.api.usd!=null?'US$'+c.api.usd.toFixed(2):'-'}</b><span>≈ ${twd(c.api.usd!=null?c.api.usd*f.usd:null)}${c.api.eur?` · €${c.api.eur.toFixed(2)}`:''}</span></div>`);
+const w=sel(c);
+const vers=c.web?.versions?.length?`<div class="vers-wrap"><span class="mut">選你手上的版本</span><div class="vers">${c.web.versions.map((v,k)=>`<button class="chip ${k===(c.ver||0)?'on':''}" onclick="cards[${i}].ver=${k};render()">${esc(v.rarity)}<b>${twd(v.tw_twd??(v.jp_jpy!=null?v.jp_jpy*f.jpy:(v.us_usd!=null?v.us_usd*f.usd:null)))}</b></button>`).join('')}</div></div>`:'';
+if(w){if(w.us_usd!=null)P.push(`<div class="p"><span>美國成交</span><b>US$${w.us_usd}</b><span>≈ ${twd(w.us_usd*f.usd)}</span></div>`);
+if(w.tw_twd!=null)P.push(`<div class="p"><span>台灣行情</span><b>${twd(w.tw_twd)}</b></div>`);
+if(w.jp_jpy!=null)P.push(`<div class="p"><span>日本行情</span><b>¥${w.jp_jpy.toLocaleString()}</b><span>≈ ${twd(w.jp_jpy*f.jpy)}</span></div>`)}
+if(!P.length&&!c.loading)P.push(`<div class="p"><span>沒找到價格</span><b>—</b><span>請點下面連結查</span></div>`);
+const best=twTwd(c)??usTwd(c);
+const lowConf=(c.confidence??1)<0.6?`<div class="meta warn">辨識信心低，請核對</div>`:'';
+const sub=[CAT[c.category]||c.category,c.region,c.league,c.team,c.year,c.set_name,c.variant,c.graded].filter(Boolean).map(esc).join(' · ');
+return `<article class="slab ${c.sel===false?'off':''} ${c.loading?'loading':''}" style="animation-delay:${Math.min(i,8)*50}ms">
+<input class="selbox" type="checkbox" ${c.sel!==false?'checked':''} onchange="cards[${i}].sel=this.checked;render()" aria-label="計入總價">
+<div class="label"><div><div class="nm">${esc(c.name_zh&&c.name_zh!==c.name?c.name_zh+'｜'+c.name:c.name)}</div><div class="sub">${esc(c.card_number||'NO.—')}${w?.rarity?' · '+esc(w.rarity):''}</div></div>
+<div class="grade"><small>EST. VALUE</small><b>${c.loading?'查價中':twd(best)}</b></div></div>
+<div class="body">${c.thumb?`<img src="${c.thumb}" alt="">`:'<div></div>'}<div>
+<div class="meta">${sub}${c.condition?' · 品相 '+esc(c.condition):''}</div>${lowConf}
+<div class="numrow"><input type="text" value="${esc(c.card_number||'')}" onchange="reprice(${i},this.value)" aria-label="卡號"><span class="meta">卡號讀錯直接改，自動重查</span>
+${(c.web?.alt_numbers||[]).filter(x=>x&&x!==c.card_number).slice(0,4).map(x=>`<button class="chip" onclick="reprice(${i},'${esc(x).replace(/'/g,'')}')">${esc(x)}</button>`).join('')}</div>
+${c.web?.name&&c.web.name!==c.name?`<div class="meta warn">搜尋對到的是「${esc(c.web.name)}」，卡號可能讀錯</div>`:''}${c.api?.match?`<div class="meta">資料庫對到：${esc(c.api.match)}</div>`:''}
+${vers}<div class="prices">${P.join('')}</div>${c.web?.note?`<div class="note">${esc(c.web.note)}</div>`:''}
+<div class="links">${links(c)}</div></div></div></article>`}).join('');sum()}
 function esc(s){return String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
-function sum(){let a=0,b=0;cards.forEach(c=>{if(c.sel===false)return;a+=usTwd(c)||0;b+=twTwd(c)||0});$('totUS').textContent=twd(a);$('totTW').textContent=b?twd(b):'-'}
+function sum(){let a=0,b=0;cards.forEach(c=>{if(c.sel===false)return;a+=usTwd(c)||0;b+=twTwd(c)||0});$('totUS').textContent=twd(a);$('totTW').textContent=b?twd(b):'-';$('dockTot').textContent=b?twd(b):twd(a)}
 
 async function run(){saveSet();loadFx();$('go').disabled=true;$('go').textContent='辨識中…';cards=[];
 try{for(const im of images){let cs=[];try{const bx=await boxes(im.small);const cr=await crops(im.work,bx);log(`框到 ${cr.length} 張卡`);
