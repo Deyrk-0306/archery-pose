@@ -125,10 +125,10 @@ details.log summary{cursor:pointer}
 <main>
 <header>
 <div class="brand"><small>Card Vault · AI Appraisal</small><h1>卡牌<em>鑑價</em></h1></div>
-<div class="hdr-r"><button class="tag" id="ver" style="background:none;cursor:pointer;color:var(--mut)" onclick="$('logBox').hidden=!$('logBox').hidden" title="更新紀錄">v13 · 更新紀錄</button><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
+<div class="hdr-r"><button class="tag" id="ver" style="background:none;cursor:pointer;color:var(--mut)" onclick="$('logBox').hidden=!$('logBox').hidden" title="更新紀錄">v14 · 更新紀錄</button><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
 </header>
 
-<section class="panel" id="logBox" hidden><h2>更新紀錄</h2><ul style="margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.7"><li>v13（2026-12-24）查價加上逾時保護，不會一直卡在「查價中」；資料庫和網路估價同時進行，並顯示大約要等多久。</li><li>v12（2026-12-24）公用後端上線：不用填 key，打開就能用。</li><li>v11（2026-12-24）加上公用後端：不填 Gemini key 也能用（key 放在伺服器，有每日用量上限）；自己的 key 改為選填。</li><li>v10（2026-12-17）新增「更新紀錄」：點右上角版本號就能看。</li><li>v9（2026-12-17）拍照改用相機正式拍照（最高解析度、自動對焦、點畫面對焦），不再模糊；可用 #key= 連結把 API key 一次存進裝置。</li><li>v8（2026-12-17）介面重新設計（鑑定卡盒風格）；改成網頁內相機，修好 Android 跳相機 App 後「記憶體不足」。</li><li>v7（2026-12-17）修電腦上記憶體不足：每張照片只完整讀一次、縮小後立刻釋放。</li><li>v6（2026-12-17）每張卡列出所有稀有度版本與價格可點選；卡號可直接修改並自動重查；附其他可能卡號按鈕；搜到卡名不同時警告。</li><li>v5（2026-12-17）加強卡號照抄規則，減少模型用記憶亂改卡號。</li><li>v4（2026-12-17）先框出每張卡再逐張放大辨識，閃卡、多張卡準很多；估價改用較準模型。</li><li>v3（2026-12-17）匯率全自動，拿掉手動填寫欄位。</li><li>v2（2026-12-17）自動抓即時匯率。</li><li>v1（2026-12-17）第一版：拍照/上傳→辨識→查價（寶可夢、遊戲王資料庫＋Google 搜尋估美國/台灣/日本行情）、換台幣、匯出 CSV。</li></ul></section>
+<section class="panel" id="logBox" hidden><h2>更新紀錄</h2><ul style="margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.7"><li>v14（2026-12-24）版本按鈕分開列日紙、韓紙、亞英、美版、中文版的價格；能分辨新年份的復刻卡（如 MANGA-STYLE 黑魔導）。</li><li>v13（2026-12-24）查價加上逾時保護，不會一直卡在「查價中」；資料庫和網路估價同時進行，並顯示大約要等多久。</li><li>v12（2026-12-24）公用後端上線：不用填 key，打開就能用。</li><li>v11（2026-12-24）加上公用後端：不填 Gemini key 也能用（key 放在伺服器，有每日用量上限）；自己的 key 改為選填。</li><li>v10（2026-12-17）新增「更新紀錄」：點右上角版本號就能看。</li><li>v9（2026-12-17）拍照改用相機正式拍照（最高解析度、自動對焦、點畫面對焦），不再模糊；可用 #key= 連結把 API key 一次存進裝置。</li><li>v8（2026-12-17）介面重新設計（鑑定卡盒風格）；改成網頁內相機，修好 Android 跳相機 App 後「記憶體不足」。</li><li>v7（2026-12-17）修電腦上記憶體不足：每張照片只完整讀一次、縮小後立刻釋放。</li><li>v6（2026-12-17）每張卡列出所有稀有度版本與價格可點選；卡號可直接修改並自動重查；附其他可能卡號按鈕；搜到卡名不同時警告。</li><li>v5（2026-12-17）加強卡號照抄規則，減少模型用記憶亂改卡號。</li><li>v4（2026-12-17）先框出每張卡再逐張放大辨識，閃卡、多張卡準很多；估價改用較準模型。</li><li>v3（2026-12-17）匯率全自動，拿掉手動填寫欄位。</li><li>v2（2026-12-17）自動抓即時匯率。</li><li>v1（2026-12-17）第一版：拍照/上傳→辨識→查價（寶可夢、遊戲王資料庫＋Google 搜尋估美國/台灣/日本行情）、換台幣、匯出 CSV。</li></ul></section>
 <section class="panel" id="setBox" hidden>
 <h2>設定</h2><div class="meta" id="quota"></div><div class="meta">不填 key 就用公用額度；有自己的 key 可填，會存在這台裝置上、直連 Google。</div>
 <label class="f">GEMINI API KEY（選填）　<a href="https://aistudio.google.com/apikey" target="_blank">免費申請 ↗</a></label>
@@ -239,7 +239,7 @@ return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}
 
 const RECOG_PROMPT=`你是卡牌鑑定員。找出照片裡每一張卡（可能很多張），逐張辨識。只看得到的資訊，不要猜不存在的字。
 category 只能是：pokemon, yugioh, other_tcg, baseball, basketball, football, soccer, f1, other_sports。
-region 是卡的版本語言/發行地：EN, JP, TW, KR, CN, OTHER。中華職棒 CPBL 卡 region=TW、league=CPBL。
+region 是卡的版本語言/發行地：EN, JP, TW, KR, CN, OTHER（看卡面文字：日文假名=JP、韓文=KR）。year 盡量看卡面下方的版權年份（©），仿舊版面的復刻卡年份會是新的。中華職棒 CPBL 卡 region=TW、league=CPBL。
 card_number 照卡面印的寫（例如 025/165、LOB-001、#123、RC 標示放 variant）。
 variant 寫平行卡/折射/簽名/編號限量（如 /99）/全圖/異圖等。graded 若在鑑定盒裡寫公司與分數（PSA 10），否則空字串。
 search_en 是給 eBay/TCGplayer 用的英文搜尋字（年份 品牌 系列 球員或卡名 卡號 變體）；search_ja 日版卡才填日文搜尋字；search_zh 給台灣拍賣用的中文搜尋字。`;
@@ -266,9 +266,10 @@ async function ygoPrice(c){const nm=c.region==='EN'?c.name:(c.search_en||c.name)
 const r=await fetch('https://db.ygoprodeck.com/api/v7/cardinfo.php?num=1&offset=0&fname='+encodeURIComponent(nm.replace(/\b(LOB|SDK|[A-Z]{2,5}-[A-Z]{0,2}\d+)\b.*$/,'').trim()),{signal:AbortSignal.timeout(10000)});const j=await r.json();const k=j.data?.[0];if(!k)return null;
 const p=k.card_prices?.[0]||{};const f=x=>{x=parseFloat(x);return x>0?x:null};return {src:'TCGplayer（YGOPRODeck，最低版本價）',usd:f(p.tcgplayer_price),eur:f(p.cardmarket_price),match:k.name,img:k.card_images?.[0]?.image_url_small}}
 
-async function webPrices(list){const items=list.map((c,i)=>`${i}. [${c.category}/${c.region}${c.league?'/'+c.league:''}] ${c.year||''} ${c.set_name||''} ${c.name} 卡號:${c.card_number||'未知'} ${c.variant||''} ${c.graded||''} 外觀:${c.foil||''}`).join('\n');
+async function webPrices(list){const items=list.map((c,i)=>`${i}. [${c.category}/${c.region}${c.league?'/'+c.league:''}] ${c.year||''} ${c.set_name||''} ${c.name} 卡號:${c.card_number||'未知'} 版本語言:${({JP:'日紙',KR:'韓紙',EN:'英文',TW:'繁中',CN:'簡中'})[c.region]||c.region} ${c.variant||''} ${c.graded||''} 外觀:${c.foil||''}`).join('\n');
 const prompt=`用 Google 搜尋下列每張卡最近的行情（優先實際成交價：eBay 已售出、130point、PriceCharting、TCGplayer；日版卡看カードラッシュ、遊々亭、駿河屋、snkrdunk、メルカリ；台灣看 Yahoo 拍賣、露天、蝦皮、FB 社團）。
-同一卡號常有多個稀有度/版本（例如 SR、UR、シークレット、プリズマ、25th、平行卡、簽名、編號限量），價差很大：請列出該卡號所有版本與各自價格，並依「外觀」線索在 guess 填最可能的版本序號（從 0 起）。
+同一張卡常有多個稀有度/版本（例如 SR、UR、シークレット、プリズマ、25th、平行卡、簽名、編號限量），也常有不同語言版本：日紙（日版）、韓紙（韓版）、亞英（亞洲英文版）、美版、繁中/簡中，價差很大。請把「語言版本 × 稀有度」都分開列出各自價格，rarity 寫成「日紙 SE」「韓紙 SE」這種格式；照片的卡是哪一種語言，就依「版本語言」與「外觀」線索在 guess 填最可能的序號（從 0 起），但其他語言版本也要列出來對照：遊戲王至少要有日紙和韓紙（韓版卡號把 JP 換成 KR，如 YAC1-KR071；亞英/美版換成 EN），寶可夢至少要有日版、繁中和英文版；查得到發行但查不到價格就填 null，不要省略。
+仿舊版面的卡可能是近年的復刻（例如 MANGA-STYLE、20th/25th 紀念、ORIGINAL ARTWORK 系列），先用卡號與發行年份確認是哪一版，別把復刻當成老卡。
 卡號以卡片上印的為準；若搜不到該卡號、或卡名與卡號對不上，在 note 說明，並在 alt_numbers 列出這張卡名的其他收錄卡號。
 裸卡用裸卡價；有鑑定用同分數價。找不到填 null，不要編造。
 只回 JSON：{"prices":[{"i":編號,"name":"正確卡名","card_number":"卡號","versions":[{"rarity":"版本簡稱（用卡友通用縮寫，如 N、R、SR、UR、SE、PSE、QCSE、UL、CR、平行卡、簽名、/99）","us_usd":數字或null,"tw_twd":數字或null,"jp_jpy":數字或null}],"guess":序號,"alt_numbers":["..."],"note":"一句話：依據與日期"}]}
