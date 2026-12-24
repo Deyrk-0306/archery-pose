@@ -125,13 +125,13 @@ details.log summary{cursor:pointer}
 <main>
 <header>
 <div class="brand"><small>Card Vault · AI Appraisal</small><h1>卡牌<em>鑑價</em></h1></div>
-<div class="hdr-r"><button class="tag" id="ver" style="background:none;cursor:pointer;color:var(--mut)" onclick="$('logBox').hidden=!$('logBox').hidden" title="更新紀錄">v10 · 更新紀錄</button><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
+<div class="hdr-r"><button class="tag" id="ver" style="background:none;cursor:pointer;color:var(--mut)" onclick="$('logBox').hidden=!$('logBox').hidden" title="更新紀錄">v11 · 更新紀錄</button><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
 </header>
 
-<section class="panel" id="logBox" hidden><h2>更新紀錄</h2><ul style="margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.7"><li>v10（2026-12-17）新增「更新紀錄」：點右上角版本號就能看。</li><li>v9（2026-12-17）拍照改用相機正式拍照（最高解析度、自動對焦、點畫面對焦），不再模糊；可用 #key= 連結把 API key 一次存進裝置。</li><li>v8（2026-12-17）介面重新設計（鑑定卡盒風格）；改成網頁內相機，修好 Android 跳相機 App 後「記憶體不足」。</li><li>v7（2026-12-17）修電腦上記憶體不足：每張照片只完整讀一次、縮小後立刻釋放。</li><li>v6（2026-12-17）每張卡列出所有稀有度版本與價格可點選；卡號可直接修改並自動重查；附其他可能卡號按鈕；搜到卡名不同時警告。</li><li>v5（2026-12-17）加強卡號照抄規則，減少模型用記憶亂改卡號。</li><li>v4（2026-12-17）先框出每張卡再逐張放大辨識，閃卡、多張卡準很多；估價改用較準模型。</li><li>v3（2026-12-17）匯率全自動，拿掉手動填寫欄位。</li><li>v2（2026-12-17）自動抓即時匯率。</li><li>v1（2026-12-17）第一版：拍照/上傳→辨識→查價（寶可夢、遊戲王資料庫＋Google 搜尋估美國/台灣/日本行情）、換台幣、匯出 CSV。</li></ul></section>
+<section class="panel" id="logBox" hidden><h2>更新紀錄</h2><ul style="margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.7"><li>v11（2026-12-24）加上公用後端：不填 Gemini key 也能用（key 放在伺服器，有每日用量上限）；自己的 key 改為選填。</li><li>v10（2026-12-17）新增「更新紀錄」：點右上角版本號就能看。</li><li>v9（2026-12-17）拍照改用相機正式拍照（最高解析度、自動對焦、點畫面對焦），不再模糊；可用 #key= 連結把 API key 一次存進裝置。</li><li>v8（2026-12-17）介面重新設計（鑑定卡盒風格）；改成網頁內相機，修好 Android 跳相機 App 後「記憶體不足」。</li><li>v7（2026-12-17）修電腦上記憶體不足：每張照片只完整讀一次、縮小後立刻釋放。</li><li>v6（2026-12-17）每張卡列出所有稀有度版本與價格可點選；卡號可直接修改並自動重查；附其他可能卡號按鈕；搜到卡名不同時警告。</li><li>v5（2026-12-17）加強卡號照抄規則，減少模型用記憶亂改卡號。</li><li>v4（2026-12-17）先框出每張卡再逐張放大辨識，閃卡、多張卡準很多；估價改用較準模型。</li><li>v3（2026-12-17）匯率全自動，拿掉手動填寫欄位。</li><li>v2（2026-12-17）自動抓即時匯率。</li><li>v1（2026-12-17）第一版：拍照/上傳→辨識→查價（寶可夢、遊戲王資料庫＋Google 搜尋估美國/台灣/日本行情）、換台幣、匯出 CSV。</li></ul></section>
 <section class="panel" id="setBox" hidden>
-<h2>設定</h2><div class="meta">只需要第一次填，存在這台裝置上。</div>
-<label class="f">GEMINI API KEY　<a href="https://aistudio.google.com/apikey" target="_blank">免費申請 ↗</a></label>
+<h2>設定</h2><div class="meta" id="quota"></div><div class="meta">不填 key 就用公用額度；有自己的 key 可填，會存在這台裝置上、直連 Google。</div>
+<label class="f">GEMINI API KEY（選填）　<a href="https://aistudio.google.com/apikey" target="_blank">免費申請 ↗</a></label>
 <input type="password" id="key" placeholder="AIza…">
 <label class="f">辨識模型</label>
 <select id="model">
@@ -180,11 +180,16 @@ details.log summary{cursor:pointer}
 <script>
 const $=id=>document.getElementById(id);
 let images=[]; let cards=[];
+const API_URL='';// 部署後填 Cloud Run 網址
 const S=JSON.parse(localStorage.getItem('cardprice_set')||'{}');
-{const m=location.hash.match(/key=([^&]+)/);if(m){S.key=decodeURIComponent(m[1]);localStorage.setItem('cardprice_set',JSON.stringify(S));history.replaceState(null,'',location.pathname+location.search)}}// #key=... 只存在這台裝置，不會送到伺服器
+{const m=location.hash.match(/api=([^&]+)/);if(m){S.api=decodeURIComponent(m[1]).replace(/\/$/,'');localStorage.setItem('cardprice_set',JSON.stringify(S))}}
+{const m=location.hash.match(/key=([^&]+)/);if(m){S.key=decodeURIComponent(m[1]);localStorage.setItem('cardprice_set',JSON.stringify(S));}if(/key=|api=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}// #key=... 只存在這台裝置，不會送到伺服器
 ['key','model','usd','eur','jpy'].forEach(k=>{if(S[k]!=null&&$(k))$(k).value=S[k]});
 if(S.web!=null)$('web').checked=S.web;
-if(!S.key)$('setBox').hidden=false;
+if(!S.key&&!(S.api||API_URL))$('setBox').hidden=false;
+async function quota(){const api=S.api||API_URL;if(!api||S.key){$('quota').textContent=S.key?'使用你自己的 Gemini key（直連 Google）':'';return}
+try{const j=await (await fetch(api+'/healthz')).json();$('quota').textContent=`使用公用額度：今天已用 ${j.used}／${j.limit} 次（網路估價 ${j.search_used}／${j.search_limit}）`}catch(e){$('quota').textContent='公用服務暫時連不上'}}
+quota();
 function saveSet(){['key','model','usd','eur','jpy'].forEach(k=>S[k]=$(k).value);S.web=$('web').checked;localStorage.setItem('cardprice_set',JSON.stringify(S));log('設定已儲存')}
 function log(m){$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+$('log').textContent}
 async function loadFx(){try{const r=await fetch('https://open.er-api.com/v6/latest/TWD',{cache:'no-store'});const j=await r.json();if(j.result!=='success')throw new Error(j['error-type']||'失敗');
@@ -223,8 +228,11 @@ async function addFiles(fl){$('go').disabled=true;for(const f of fl){try{const d
 $('cam').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('pick').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
 function clearAll(){images=[];cards=[];$('thumbs').innerHTML='';$('res').innerHTML='';$('resBox').hidden=$('sumBox').hidden=$('dock').hidden=true;$('go').disabled=true}
 
-async function gemini(body,model){const key=$('key').value.trim();if(!key)throw new Error('請先在設定填 Gemini API key');
-const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+async function gemini(body,model){const key=$('key').value.trim();const api=S.api||API_URL;
+if(!key&&!api)throw new Error('還沒有可用的服務，請在設定填 Gemini API key');
+// 有自己的 key 就直連 Google；沒有就走我們的後端（key 存在伺服器，不在網頁裡）
+const r=key?await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})
+:await fetch(`${api}/api/gemini/${model}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
 const u=j.usageMetadata||{};log(`${model} tokens in ${u.promptTokenCount||0} / out ${u.candidatesTokenCount||0}`);
 return (j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}
@@ -324,7 +332,7 @@ log(`辨識到 ${cards.length} 張`);$('go').textContent='查價中…';
 await Promise.all(cards.map(async c=>{try{if(c.category==='pokemon')c.api=await pokemonPrice(c);else if(c.category==='yugioh')c.api=await ygoPrice(c)}catch(e){log('資料庫查價失敗：'+e.message)}}));render();
 if($('web').checked&&cards.length){for(let s=0;s<cards.length;s+=6){const part=cards.slice(s,s+6);try{const ps=await webPrices(part);ps.forEach(p=>{if(part[p.i])applyWeb(part[p.i],p)})}catch(e){log('網路估價失敗：'+e.message)}}}
 }catch(e){log('錯誤：'+e.message);alert(e.message)}
-cards.forEach(c=>c.loading=false);render();$('go').disabled=false;$('go').textContent='開始鑑價'}
+cards.forEach(c=>c.loading=false);render();quota();$('go').disabled=false;$('go').textContent='開始鑑價'}
 
 function exportCsv(){const f=fx();const rows=[['類別','版本','名稱','中文名','系列','卡號','年份','聯盟','球隊','稀有度/變體','鑑定','品相','版本','美國價(台幣)','台灣價(台幣)','依據']];
 cards.filter(c=>c.sel!==false).forEach(c=>rows.push([CAT[c.category]||c.category,c.region,c.name,c.name_zh,c.set_name,c.card_number,c.year,c.league,c.team,[c.rarity,c.variant].filter(Boolean).join(' '),c.graded,c.condition,sel(c)?.rarity||'',Math.round(usTwd(c)||0)||'',Math.round(twTwd(c)||0)||'',(c.api?.src||'')+' '+(c.web?.note||'')]));
