@@ -40,5 +40,5 @@ fi
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 echo; echo "✅ 完成。後端網址：$URL"
-curl -s "$URL/healthz"; echo
+curl -s "$URL/health"; echo
 echo "把上面這個網址告訴 Claude（網址不是秘密，可以直接貼）。"

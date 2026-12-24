@@ -47,7 +47,7 @@ const server = http.createServer(async (req, res) => {
   cors(req, res);
   if (req.method === 'OPTIONS') return res.end();
   const url = new URL(req.url, 'http://x');
-  if (req.method === 'GET' && url.pathname === '/healthz') {
+  if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/healthz')) {
     if (day !== today()) { day = today(); dayCount = daySearch = 0; }
     return send(res, 200, { ok: true, day, used: dayCount, limit: DAILY_LIMIT, search_used: daySearch, search_limit: DAILY_SEARCH_LIMIT });
   }

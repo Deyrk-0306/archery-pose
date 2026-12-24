@@ -125,10 +125,10 @@ details.log summary{cursor:pointer}
 <main>
 <header>
 <div class="brand"><small>Card Vault · AI Appraisal</small><h1>卡牌<em>鑑價</em></h1></div>
-<div class="hdr-r"><button class="tag" id="ver" style="background:none;cursor:pointer;color:var(--mut)" onclick="$('logBox').hidden=!$('logBox').hidden" title="更新紀錄">v11 · 更新紀錄</button><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
+<div class="hdr-r"><button class="tag" id="ver" style="background:none;cursor:pointer;color:var(--mut)" onclick="$('logBox').hidden=!$('logBox').hidden" title="更新紀錄">v12 · 更新紀錄</button><button class="icon-btn" onclick="$('setBox').hidden=!$('setBox').hidden" aria-label="設定">⚙</button></div>
 </header>
 
-<section class="panel" id="logBox" hidden><h2>更新紀錄</h2><ul style="margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.7"><li>v11（2026-12-24）加上公用後端：不填 Gemini key 也能用（key 放在伺服器，有每日用量上限）；自己的 key 改為選填。</li><li>v10（2026-12-17）新增「更新紀錄」：點右上角版本號就能看。</li><li>v9（2026-12-17）拍照改用相機正式拍照（最高解析度、自動對焦、點畫面對焦），不再模糊；可用 #key= 連結把 API key 一次存進裝置。</li><li>v8（2026-12-17）介面重新設計（鑑定卡盒風格）；改成網頁內相機，修好 Android 跳相機 App 後「記憶體不足」。</li><li>v7（2026-12-17）修電腦上記憶體不足：每張照片只完整讀一次、縮小後立刻釋放。</li><li>v6（2026-12-17）每張卡列出所有稀有度版本與價格可點選；卡號可直接修改並自動重查；附其他可能卡號按鈕；搜到卡名不同時警告。</li><li>v5（2026-12-17）加強卡號照抄規則，減少模型用記憶亂改卡號。</li><li>v4（2026-12-17）先框出每張卡再逐張放大辨識，閃卡、多張卡準很多；估價改用較準模型。</li><li>v3（2026-12-17）匯率全自動，拿掉手動填寫欄位。</li><li>v2（2026-12-17）自動抓即時匯率。</li><li>v1（2026-12-17）第一版：拍照/上傳→辨識→查價（寶可夢、遊戲王資料庫＋Google 搜尋估美國/台灣/日本行情）、換台幣、匯出 CSV。</li></ul></section>
+<section class="panel" id="logBox" hidden><h2>更新紀錄</h2><ul style="margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.7"><li>v12（2026-12-24）公用後端上線：不用填 key，打開就能用。</li><li>v11（2026-12-24）加上公用後端：不填 Gemini key 也能用（key 放在伺服器，有每日用量上限）；自己的 key 改為選填。</li><li>v10（2026-12-17）新增「更新紀錄」：點右上角版本號就能看。</li><li>v9（2026-12-17）拍照改用相機正式拍照（最高解析度、自動對焦、點畫面對焦），不再模糊；可用 #key= 連結把 API key 一次存進裝置。</li><li>v8（2026-12-17）介面重新設計（鑑定卡盒風格）；改成網頁內相機，修好 Android 跳相機 App 後「記憶體不足」。</li><li>v7（2026-12-17）修電腦上記憶體不足：每張照片只完整讀一次、縮小後立刻釋放。</li><li>v6（2026-12-17）每張卡列出所有稀有度版本與價格可點選；卡號可直接修改並自動重查；附其他可能卡號按鈕；搜到卡名不同時警告。</li><li>v5（2026-12-17）加強卡號照抄規則，減少模型用記憶亂改卡號。</li><li>v4（2026-12-17）先框出每張卡再逐張放大辨識，閃卡、多張卡準很多；估價改用較準模型。</li><li>v3（2026-12-17）匯率全自動，拿掉手動填寫欄位。</li><li>v2（2026-12-17）自動抓即時匯率。</li><li>v1（2026-12-17）第一版：拍照/上傳→辨識→查價（寶可夢、遊戲王資料庫＋Google 搜尋估美國/台灣/日本行情）、換台幣、匯出 CSV。</li></ul></section>
 <section class="panel" id="setBox" hidden>
 <h2>設定</h2><div class="meta" id="quota"></div><div class="meta">不填 key 就用公用額度；有自己的 key 可填，會存在這台裝置上、直連 Google。</div>
 <label class="f">GEMINI API KEY（選填）　<a href="https://aistudio.google.com/apikey" target="_blank">免費申請 ↗</a></label>
@@ -180,7 +180,7 @@ details.log summary{cursor:pointer}
 <script>
 const $=id=>document.getElementById(id);
 let images=[]; let cards=[];
-const API_URL='';// 部署後填 Cloud Run 網址
+const API_URL='https://cardprice-api-588301666261.asia-east1.run.app';
 const S=JSON.parse(localStorage.getItem('cardprice_set')||'{}');
 {const m=location.hash.match(/api=([^&]+)/);if(m){S.api=decodeURIComponent(m[1]).replace(/\/$/,'');localStorage.setItem('cardprice_set',JSON.stringify(S))}}
 {const m=location.hash.match(/key=([^&]+)/);if(m){S.key=decodeURIComponent(m[1]);localStorage.setItem('cardprice_set',JSON.stringify(S));}if(/key=|api=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}// #key=... 只存在這台裝置，不會送到伺服器
@@ -188,7 +188,7 @@ const S=JSON.parse(localStorage.getItem('cardprice_set')||'{}');
 if(S.web!=null)$('web').checked=S.web;
 if(!S.key&&!(S.api||API_URL))$('setBox').hidden=false;
 async function quota(){const api=S.api||API_URL;if(!api||S.key){$('quota').textContent=S.key?'使用你自己的 Gemini key（直連 Google）':'';return}
-try{const j=await (await fetch(api+'/healthz')).json();$('quota').textContent=`使用公用額度：今天已用 ${j.used}／${j.limit} 次（網路估價 ${j.search_used}／${j.search_limit}）`}catch(e){$('quota').textContent='公用服務暫時連不上'}}
+try{const j=await (await fetch(api+'/health')).json();$('quota').textContent=`使用公用額度：今天已用 ${j.used}／${j.limit} 次（網路估價 ${j.search_used}／${j.search_limit}）`}catch(e){$('quota').textContent='公用服務暫時連不上'}}
 quota();
 function saveSet(){['key','model','usd','eur','jpy'].forEach(k=>S[k]=$(k).value);S.web=$('web').checked;localStorage.setItem('cardprice_set',JSON.stringify(S));log('設定已儲存')}
 function log(m){$('log').textContent=new Date().toLocaleTimeString()+' '+m+'\n'+$('log').textContent}
