@@ -265,7 +265,7 @@ section:not(#live){padding-top:14px}
 <header class="top"><div class="in">
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#fff" stroke="#222" stroke-width=".8"/><circle cx="14" cy="14" r="10.4" fill="#222"/><circle cx="14" cy="14" r="7.8" fill="#0096d6"/><circle cx="14" cy="14" r="5.2" fill="#e2231a"/><circle cx="14" cy="14" r="2.6" fill="#ffd200"/></svg>
 <h1>弓姿</h1>
-<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v10</button>
+<button id="vTag" class="note num" style="font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sur2);border:0;cursor:pointer;min-height:28px">v10.1</button>
 <span class="sub"><span class="dot" id="baseDot"></span><span id="baseTop">未設基準</span></span>
 </div></header>
 
@@ -312,8 +312,7 @@ section:not(#live){padding-top:14px}
 <label class="switch"><input type="checkbox" id="cRec" checked>錄下這回合</label>
 <div class="seg" id="segSens" role="group" aria-label="提醒靈敏度"><button data-v="0.7" aria-pressed="false">嚴格</button><button data-v="1" aria-pressed="true">一般</button><button data-v="1.5" aria-pressed="false">寬鬆</button></div>
 <div class="seg" id="segRate" role="group" aria-label="影片分析速度"><button data-v="0.5" aria-pressed="false">慢速分析</button><button data-v="1" aria-pressed="true">正常速度</button></div>
-</details>
-</div>
+</div></details>
 <div class="membar" id="memBar" hidden></div>
 <div class="clipbox" id="clipBoxP"></div>
 <div class="msgs" id="msgs"></div>
@@ -388,6 +387,7 @@ section:not(#live){padding-top:14px}
 </ul>
 <div class="sec-h" id="log"><h2>更新紀錄</h2></div>
 <ul class="caveats">
+<li><b class="num">v10.1</b>・2026/12/29 20:15<br>修正電腦版：姿勢比對欄位回到畫面右邊，不再掉到下面。v9、v10 的新設計這次才正式放上公開網址。</li>
 <li><b class="num">v10</b>・2026/12/17 23:10<br>依 frontend-design 原則重新設計：從靶面取色，白底記分表風格、靶面藍當主結構色、只有最重要的按鈕用靶心金、錯誤才用紅；數字改成記分板式窄體字；滿弓時紅框擴散一圈提示。</li>
 <li><b class="num">v9</b>・2026/12/17 21:55<br>視覺重新設計：統一深色主題、靶心金當主色，按鈕更大、開始按鈕固定在拇指好按的位置，姿勢卡紅綠更清楚，底部分頁選中會發光。</li>
 <li><b class="num">v8.2</b>・2026/12/15 21:40<br>開網頁就在背景先下載模型，不用等按下按鈕；兩個檔案同時下載。下載完存在手機快取，之後再打開幾秒就好，不用重新下載。</li>
