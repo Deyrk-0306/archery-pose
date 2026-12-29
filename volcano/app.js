@@ -6,7 +6,7 @@ const WHEN=[['now','現在'],['spring','春'],['summer','夏'],['autumn','秋'],
 const LAY=[['evac','撤離範圍'],['wind','風'],['ash','火山灰'],['wx','溫度和雨'],['pick','集結點']];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,small=()=>innerWidth<=820;
 let s={code:'',town:'',lv:'r',old:false,car:false,when:'now',vent:0,size:1,hi:false,on:{evac:true,wind:true,ash:true,wx:true,pick:false},sat:true};
-try{const k=JSON.parse(localStorage.getItem('tatun')||'{}');for(const i of['code','town','lv','old','car','vent','size'])if(typeof k[i]===typeof s[i])s[i]=k[i]}catch{}
+try{const k=JSON.parse(localStorage.getItem('tatun')||'{}');for(const i of['vent','size'])if(Number.isInteger(k[i]))s[i]=k[i]}catch{}
 const h=()=>{const m=location.hash.match(/^#v(\d{6})$/);if(m&&byCode.has(m[1])){s.code=m[1];s.town=String(byCode.get(m[1])[0]);return 1}};h();
 if(!byCode.has(s.code))s.code='';if(!L.some(l=>l[0]==s.lv))s.lv='r';if(!VENT[s.vent])s.vent=0;if(!SIM.SIZE[s.size])s.size=1;
 let live=null,liveErr='',custom=null,P,G,A,T=0,playing=false,map=null,ready=false,mat=null,oft={};
@@ -32,7 +32,7 @@ function draw(){
  if(ready){map.setFilter('sel',['==',['get','c'],s.code||'-']);map.setFilter('sel2',['==',['get','c'],s.code||'-'])}
  document.querySelectorAll('#flat path').forEach(p=>p.classList.toggle('on',p.dataset.c==s.code));
  simText();freq();save()}
-const save=()=>{try{localStorage.setItem('tatun',JSON.stringify(s))}catch{}};
+const save=()=>{try{localStorage.setItem('tatun',JSON.stringify({vent:s.vent,size:s.size}))/* 不存里和家裡狀況 */}catch{}};
 
 /* ---------- 天氣情境 ---------- */
 const CARD=['北','東北','東','東南','南','西南','西','西北'],card=d=>CARD[Math.round(d/45)%8];
@@ -61,16 +61,16 @@ $('when').onclick=e=>{const w=e.target.dataset.w;if(w){s.when=w;custom=null;scen
 const PT=[['七星山',121.5536,25.1706],['天母',121.5310,25.1130],['北投',121.4985,25.1320],['臺北車站',121.5170,25.0478],['淡水',121.4450,25.1690],['金山',121.6360,25.2220]],HP=[925,850,700,500,300,200,100];
 async function getLive(){
  if(live&&Date.now()-live.at<6e5)return;
- try{const u='https://api.open-meteo.com/v1/forecast?wind_speed_unit=ms&timezone=Asia%2FTaipei',get=async q=>{const r=await fetch(u+q,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error(r.status);return r.json()};
+ try{const u='https://api.open-meteo.com/v1/forecast?wind_speed_unit=ms&timezone=Asia%2FTaipei',get=async q=>{const r=await fetch(u+q,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error(r.status);return r.json()};
   const [c,p]=await Promise.all([get(`&latitude=${PT.map(x=>x[2])}&longitude=${PT.map(x=>x[1])}&current=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m`),
    get(`&latitude=25.1706&longitude=121.5536&forecast_hours=1&hourly=${HP.flatMap(l=>[`wind_speed_${l}hPa`,`wind_direction_${l}hPa`,`geopotential_height_${l}hPa`])}`)]);
   live=parseLive(c,p);liveErr=''}
  catch(e){liveErr=String(e)}
  if(s.when=='now'&&!custom)scene()}
-function parseLive(c,p){const uv=(sp,d)=>{if(!Number.isFinite(sp)||!Number.isFinite(d))throw Error('no wind');const r=d*Math.PI/180;return[-Math.sin(r)*sp,-Math.cos(r)*sp]},H=p.hourly,k=c[0].current,a=uv(k.wind_speed_10m,k.wind_direction_10m),z=[0];
+function parseLive(c,p){const num=x=>{if(typeof x!='number'||!Number.isFinite(x))throw Error('bad number');return x};if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(c[0].current.time))throw Error('bad time');const uv=(sp,d)=>{num(sp);num(d);const r=d*Math.PI/180;return[-Math.sin(r)*sp,-Math.cos(r)*sp]},H=p.hourly,k=c[0].current,a=uv(k.wind_speed_10m,k.wind_direction_10m),z=[0];
  for(const l of HP){a.push(...uv(H[`wind_speed_${l}hPa`][0],H[`wind_direction_${l}hPa`][0]));z.push(H[`geopotential_height_${l}hPa`][0])}
  for(let i=1;i<8;i++)if(!(z[i]>z[i-1]))throw Error('height');
- return{P:SIM.prof(a,z),at:Date.now(),time:k.time.slice(5).replace('-','/').replace('T',' '),t:Math.round(k.temperature_2m),r:k.precipitation,pts:c.map((x,i)=>[PT[i][0],PT[i][1],PT[i][2],x.current.temperature_2m,x.current.precipitation])}}
+ return{P:SIM.prof(a,z),at:Date.now(),time:k.time.slice(5).replace('-','/').replace('T',' '),t:Math.round(num(k.temperature_2m)),r:num(k.precipitation),pts:c.map((x,i)=>[PT[i][0],PT[i][1],PT[i][2],num(x.current.temperature_2m),num(x.current.precipitation)])}}
 let wxm=[];
 function weather(){wxm.forEach(m=>m.remove());wxm=[];if(!ready||!s.on.wx)return;let q=[];
  if(s.when=='now'&&live)q=live.pts.map(x=>[x[0],x[1],x[2],Math.round(x[3])+'°',x[4]>0?x[4]+' 毫米':'']);
@@ -224,5 +224,5 @@ addEventListener('hashchange',()=>{if(h()){draw();fly()}});
 P=SIM.prof(SNAP.w);scene();draw();getLive();setInterval(()=>{if(!document.hidden&&s.when=='now')getLive()},9e5);
 function flat(){$('load').hidden=true;map=null;ready=false;for(const i of['tools','dial','erupt','fx','layers'])$(i).hidden=true;$('map').innerHTML='<svg id="flat" viewBox="-1010 -480 1850 2920">'+V.map(v=>`<path class="z${ring(v)}" data-c="${v[2]}" d="${v[6]}"><title>${v[1]}</title></path>`).join('')+'</svg>';$('flat').onclick=e=>{const c=e.target.dataset.c;if(c)look(c)};$('stat').innerHTML='這台裝置開不了 3D，改用平面地圖，查詢結果一樣。'+$('stat').innerHTML;draw()}
 try{if(!window.maplibregl)throw Error('lib');init();requestAnimationFrame(frame);setTimeout(()=>{if(!ready){$('loadt').textContent='地形比較大，還在載入。';$('load').onclick=()=>$('load').hidden=true}},8000);setTimeout(()=>{if(!ready){$('load').hidden=true}},20000)}catch(e){console.warn(String(e));flat()}
-window.__t={get map(){return map},parseLive,get s(){return s},setT,get ready(){return ready}};
+if(location.hostname=='localhost')window.__t={get map(){return map},parseLive,get s(){return s},setT,get ready(){return ready}};
 }

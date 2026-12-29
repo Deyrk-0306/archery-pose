@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><title>大屯火山撤離查詢</title>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; worker-src blob:; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>大屯火山撤離查詢</title>
 <meta name="claude:search" content="3D satellite map of Taipei's Tatun volcano in Traditional Chinese, like Google Earth. Pick or tap a village to see whether to leave or stay, switch live weather and four seasons, turn the wind, trigger an eruption and watch where ash drifts, or describe a household and get a plan. Dark basalt panel with sulphur-yellow text. Unofficial trial based on the city's published plan.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="3D 地圖查你住的里要撤離還是待在家，並模擬火山灰會往哪裡飄。">
-<meta name="robots" content="noindex">
-<link rel="stylesheet" href="maplibre-gl.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="maplibre-gl.css">
 <link rel="stylesheet" href="app.css"></head><body>
 <div id="map"></div><canvas id="fx"></canvas>
 <div id="load"><b>大屯火山撤離查詢</b><span id="loadt">正在載入 3D 地形</span></div>
@@ -38,6 +37,7 @@
 <li>地形：Copernicus DEM GLO-30，© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</li>
 <li>道路、建築、地名：© OpenStreetMap contributors，<a href="https://overturemaps.org/">Overture Maps Foundation</a>（ODbL）。多數建築沒有高度資料，以 10 公尺顯示。地圖上的山高放大 1.8 倍，方便看出起伏。</li>
 <li>里界：內政部村里界圖（2021 年版，經 taiwan-atlas 整理）。</li></ul></details>
+<details><summary>你的資料會送到哪裡</summary><ul><li>你選的里、燈號和家裡狀況只在這台裝置的瀏覽器裡計算，不會送出，關掉頁面就不留。只會記住你選的火山口和噴發規模。</li><li>即時天氣向 Open-Meteo 抓，問的是固定六個地點，不含你選的里。對方會看到你的 IP 位址，網站主機也一樣。</li><li>在 Claude 裡打開這頁時，「說說家裡的狀況」那句話，還有目前選的里和家裡狀況，會送給 Claude 處理。公開網址沒有接 AI，那句話不會離開你的裝置。</li><li>沒有登入、沒有 Cookie、沒有流量追蹤。</li></ul></details>
 <details><summary>這頁不能告訴你的事</summary><ul><li>現在是哪一種燈號。本頁沒有接火山燈號。</li><li>你家分到哪一間收容所。計畫只寫到行政區。</li><li>新北市的撤離範圍。金山、萬里、三芝、淡水要看新北市的計畫。</li></ul></details>
 <p class="note">有危險打 119。市政問題打 1999（外縣市撥 02-2720-8889）。</p>
 </div></aside>
