@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>大屯火山撤離查詢</title>
+<meta name="claude:search" content="3D satellite map of Taipei's Tatun volcano in Traditional Chinese, like Google Earth. Pick or tap a village to see whether to leave or stay, switch live weather and four seasons, turn the wind, trigger an eruption and watch where ash drifts, or describe a household and get a plan. Dark basalt panel with sulphur-yellow text. Unofficial trial based on the city's published plan.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="3D 地圖查你住的里要撤離還是待在家，並模擬火山灰會往哪裡飄。">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="maplibre-gl.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="app.css"></head><body>
+<div id="map"></div><canvas id="fx"></canvas>
+<div id="load"><b>大屯火山撤離查詢</b><span id="loadt">正在載入 3D 地形</span></div>
+<nav id="when" aria-label="天氣情境"></nav>
+<div id="stat" aria-live="polite"></div>
+<div id="tools"><button id="tilt" type="button" aria-label="切換俯視或立體">2D</button><button id="base" type="button">地圖</button><button id="spin" type="button">環繞</button><button id="home" type="button">火山</button><button id="lay" type="button" aria-expanded="false">圖層</button></div>
+<div id="layers" hidden></div>
+<div id="attr">© OpenStreetMap contributors｜Overture｜Copernicus Sentinel、DEM</div>
+<div id="dial"><svg id="rose" viewBox="-60 -60 120 120" role="slider" tabindex="0" aria-label="風從哪個方向吹來" aria-valuemin="0" aria-valuemax="359"><circle r="54"/><g class="tk"></g><g id="ar"><path d="M0 34V-26M-11-13L0-28L11-13"/></g></svg><div id="wtxt"></div></div>
+<div id="erupt"><button id="play" type="button">噴發</button><input id="time" type="range" min="0" max="12" step="0.1" value="0" aria-label="噴發後幾小時"><output id="tt">噴發前</output></div>
+<aside id="panel"><button id="grab" type="button" aria-label="展開或收起面板"><i></i></button><div id="scroll">
+<h1>大屯火山噴發，我家要撤嗎？</h1>
+<p class="note">民間試用版，不是市府網站。真的發生時，以手機警報和市府通知為準。</p>
+<form id="ask"><label for="q">說說家裡的狀況</label><div><input id="q" autocomplete="off" maxlength="200" placeholder="阿嬤住天母里、坐輪椅，冬天噴發怎麼辦"><button id="go" type="submit">問</button></div><p id="aist" class="note"></p></form>
+<div id="ai" hidden></div>
+<form id="f"><label>行政區<select id="town"></select></label><label>里<select id="vill" disabled></select></label>
+<fieldset><legend>發布的火山警戒燈號</legend><div class="seg" id="lv"></div></fieldset>
+<fieldset><legend>家裡的狀況（可不選）</legend><div class="opt" id="opt"></div></fieldset></form>
+<div id="out" aria-live="polite"></div>
+<section id="sim"><h2>模擬噴發</h2>
+<label>從哪裡噴<select id="vent"></select></label>
+<fieldset><legend>噴發規模</legend><div class="seg s3" id="size"></div></fieldset>
+<div id="simout"></div><div id="freq"></div></section>
+<details><summary>火山灰積多厚，該怎麼辦</summary><ul><li><b>不到 3 公分：</b>在原本的住處照常生活，鐵路等交通可能受影響。</li><li><b>3 到 30 公分：</b>居家就地避難。視受災狀況，也可能要去避難所。</li><li><b>30 公分以上：</b>木造房屋可能倒塌，要離開到別區避難，不在撤離名單上的里也一樣。</li></ul></details>
+<details><summary>模擬怎麼算的，能信到什麼程度</summary><p>這是簡化模型，用來看趨勢，不是預報，也不影響上面撤或留的答案。撤離名單只照市府計畫。</p><ul><li>風：即時資料來自 Open-Meteo；四季是 2021 到 2026 年間 213 天的 NOAA GFS 分析場，每 9 天取一天。</li><li>貼近地面的風會依地形繞過山、在稜線加速，屬於簡化計算。</li><li>火山灰：噴發柱裡的顆粒依大小落下，沿途被各高度的風帶走。小、中、大假設堆積 100 萬、1,000 萬、1 億立方公尺，噴發柱高 3、9、16 公里。這是我們的假設，不是官方情境。</li><li>熔岩流、碎屑流和泥流沒有模擬。</li></ul></details>
+<details><summary>資料來源</summary><ul>
+<li>撤離名單、去向、集結點、火山灰分級：<a href="https://www.blsh.tp.edu.tw/uploads/1777693082682BA68XLzM.pdf">《臺北市火山災害防救業務執行計畫》</a>，人口到 114 年底。2026/12/29 已對照原檔。</li>
+<li>燈號與分階段疏散：<a href="https://eoc.gov.taipei/Disaster/D05">臺北市災害應變中心</a>。</li>
+<li>即時天氣：<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>（CC BY 4.0）。氣候平均：中央氣象署 1991 到 2020 年。</li>
+<li>衛星影像：Contains modified Copernicus Sentinel data 2026（2026/11/5 拍攝）。</li>
+<li>地形：Copernicus DEM GLO-30，© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</li>
+<li>道路、建築、地名：© OpenStreetMap contributors，<a href="https://overturemaps.org/">Overture Maps Foundation</a>（ODbL）。多數建築沒有高度資料，以 10 公尺顯示。地圖上的山高放大 1.8 倍，方便看出起伏。</li>
+<li>里界：內政部村里界圖（2021 年版，經 taiwan-atlas 整理）。</li></ul></details>
+<details><summary>這頁不能告訴你的事</summary><ul><li>現在是哪一種燈號。本頁沒有接火山燈號。</li><li>你家分到哪一間收容所。計畫只寫到行政區。</li><li>新北市的撤離範圍。金山、萬里、三芝、淡水要看新北市的計畫。</li></ul></details>
+<p class="note">有危險打 119。市政問題打 1999（外縣市撥 02-2720-8889）。</p>
+</div></aside>
+<script src="maplibre-gl.js"></script><script src="data.js"></script><script src="sim.js"></script><script src="rules.js"></script><script src="app.js"></script>
+</body></html>
